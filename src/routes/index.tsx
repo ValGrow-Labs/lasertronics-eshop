@@ -10,8 +10,6 @@ import {
   Tv,
   Smartphone,
   CircuitBoard,
-  CheckCircle2,
-  Star,
   Award,
   PackageCheck,
   Sparkles,
@@ -20,6 +18,7 @@ import { SiteLayout } from "@/components/layout/SiteLayout";
 import { Hero } from "@/components/home/Hero";
 import { CategoryRail } from "@/components/home/CategoryRail";
 import { ProductCard } from "@/components/ProductCard";
+import { GoogleReviewsSection } from "@/components/home/GoogleReviewsSection";
 import {
   categories,
   products as defaultFallbackProducts,
@@ -96,27 +95,6 @@ const whyChooseUsList = [
   { icon: CreditCard, title: "Secure Payments", desc: "Encrypted checkout with multiple payment methods." },
   { icon: PackageCheck, title: "Quality Products", desc: "Pre-tested electronic components and tools." },
   { icon: Award, title: "Bulk Orders", desc: "Special pricing for educational labs and service centres." },
-];
-
-const testimonials = [
-  {
-    name: "Kamal Perera",
-    role: "Electronics Technician, Colombo",
-    review: "The digital soldering station and ESD tools are genuine bench grade. Delivered to Colombo in less than 24 hours.",
-    rating: 5,
-  },
-  {
-    name: "Dinesh Jayawardena",
-    role: "IoT Hardware Engineer",
-    review: "ESP32 boards and sensor modules arrived in great condition. Lasertronics PVT LTD is my go-to supplier for hardware prototypes.",
-    rating: 5,
-  },
-  {
-    name: "Nipuni Samarasinghe",
-    role: "University Robotics Lead",
-    review: "Super fast response from their team for our lab's bulk motor and component order. High quality customer service.",
-    rating: 5,
-  },
 ];
 
 function Index() {
@@ -301,44 +279,8 @@ function Index() {
         </div>
       </section>
 
-      {/* 8. Customer Testimonials */}
-      <section className="container-page py-8 sm:py-12 lg:py-16">
-        <div className="text-center">
-          <span className="inline-block rounded-full border border-white/80 bg-white/70 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.2em] text-primary shadow-xs backdrop-blur-md">
-            Customer Feedback
-          </span>
-          <h2 className="mt-2 font-display text-xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            What Our Customers Say
-          </h2>
-        </div>
-
-        <div className="mt-7 sm:mt-10 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3.5 sm:gap-5">
-          {testimonials.map((t) => (
-            <div
-              key={t.name}
-              className="glass-card flex flex-col justify-between rounded-2xl sm:rounded-3xl border border-white/80 bg-white/75 p-5 sm:p-6 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,0.95)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-1 hover:shadow-lg"
-            >
-              <div>
-                <div className="flex gap-1 text-amber-400">
-                  {Array.from({ length: t.rating }).map((_, i) => (
-                    <Star key={i} className="size-3.5 sm:size-4 fill-amber-400" />
-                  ))}
-                </div>
-                <p className="mt-3.5 sm:mt-4 text-xs sm:text-sm leading-relaxed text-foreground/80 italic">
-                  "{t.review}"
-                </p>
-              </div>
-              <div className="mt-5 sm:mt-6 flex items-center gap-2.5 border-t border-slate-200/60 pt-3.5 sm:pt-4">
-                <CheckCircle2 className="size-4 sm:size-4.5 text-primary" />
-                <div>
-                  <h4 className="text-xs sm:text-sm font-bold text-foreground">{t.name}</h4>
-                  <p className="text-[10px] sm:text-[11px] text-muted-foreground">{t.role}</p>
-                </div>
-              </div>
-            </div>
-          ))}
-        </div>
-      </section>
+      {/* 8. Authentic Google Customer Reviews */}
+      <GoogleReviewsSection />
     </SiteLayout>
   );
 }
