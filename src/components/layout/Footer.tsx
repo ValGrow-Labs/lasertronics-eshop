@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { MapPin, Phone, Mail } from "lucide-react";
 import logoAsset from "@/assets/logo.jpg";
 import { useStoreCategories } from "@/data/products";
 
@@ -94,10 +94,6 @@ export function Footer() {
               </a>
             </li>
             <li className="flex gap-2.5">
-              <Clock className="mt-0.5 size-4 shrink-0 text-sky-400" aria-hidden />
-              <span>Closes soon • 7 PM / Opens 9 AM Thu</span>
-            </li>
-            <li className="flex gap-2.5">
               <Mail className="mt-0.5 size-4 shrink-0 text-sky-400" aria-hidden />
               <a href="mailto:lasertronicss@gmail.com" className="break-all hover:text-white">
                 lasertronicss@gmail.com
@@ -108,9 +104,8 @@ export function Footer() {
       </div>
 
       <div className="border-t border-white/10 bg-black/20">
-        <div className="container-page flex flex-col gap-2 py-4 sm:py-5 text-xs text-ink-muted sm:flex-row sm:items-center sm:justify-between text-center sm:text-left">
+        <div className="container-page flex items-center justify-center py-4 sm:py-5 text-xs text-ink-muted text-center">
           <p>© 2026 LASERTRONICS PVT LTD. All Rights Reserved.</p>
-          <p className="font-mono text-[10.5px] sm:text-[11px] opacity-75">Designed with Apple Glassmorphic Aesthetics</p>
         </div>
       </div>
     </footer>
