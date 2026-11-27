@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { ChevronRight, Minus, Plus, ShoppingCart, Star, Truck, ShieldCheck, Undo2, Package } from "lucide-react";
+import { Check, ChevronRight, Minus, Package, Phone, Plus, Store, Truck } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
+import { ctaSecondary } from "@/components/Cta";
 import { formatLKR, getCategory, getProduct, registerLiveProducts, relatedProducts } from "@/data/products";
 import { fetchProductBySlugOrSkuFn } from "@/lib/server-products";
 import { useCart } from "@/lib/cart";
+import { displayCategoryName, productSku } from "@/lib/format";
+import { flyToCart } from "@/lib/fly-to-cart";
+import { announceAdded } from "@/lib/cart-added";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }) => {
@@ -43,10 +47,23 @@ export const Route = createFileRoute("/product/$slug")({
   component: ProductPage,
 });
 
-import { Check, MapPin, Clock, Info } from "lucide-react";
+/** Spec rows that are shown elsewhere on the page (SKU under the title, availability as the stock line). */
+const HIDDEN_SPEC_LABELS = new Set(["SKU", "AVAILABILITY"]);
+
+/** Full-width shopping buttons: the ctaAccent / ctaSecondary shape at the larger h-14 size. */
+const bigButton =
+  "inline-flex h-14 w-full items-center justify-center gap-2 rounded-full px-8 text-[16px] font-medium transition-[transform,background-color] duration-500 ease-[var(--ease-out-expo)] active:scale-[0.98]";
+
+const panelClass = "rounded-[2rem] bg-surface p-8 shadow-soft ring-1 ring-foreground/[0.04] sm:p-10";
+
+const stepButton =
+  "grid size-12 place-items-center rounded-full text-foreground transition-[background-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:bg-foreground/[0.05] active:scale-90";
+
+const deliveryIcon = "grid size-11 shrink-0 place-items-center rounded-full bg-foreground/[0.04] text-foreground";
 
 function ProductPage() {
   const { product } = Route.useLoaderData();
+  useState(() => registerLiveProducts([product]));
   const category = getCategory(product.category);
   const related = relatedProducts(product);
   const { add } = useCart();
@@ -54,6 +71,14 @@ function ProductPage() {
   const [qty, setQty] = useState(1);
   const [imgError, setImgError] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
+  const imageStageRef = useRef<HTMLDivElement>(null);
+
+  const sku = productSku(product.specs);
+  const specs = product.specs.filter(
+    (s: { label: string; value: string }) => !HIDDEN_SPEC_LABELS.has(s.label.toUpperCase()) && s.value && s.value.trim().toUpperCase() !== "DUMMY",
+  );
+  const categoryName = displayCategoryName(category?.name || product.category);
+  const stock = product.stock ?? 0;
 
   const discountPercent =
     product.oldPrice && product.oldPrice > product.price
@@ -61,61 +86,49 @@ function ProductPage() {
       : null;
 
   const handleAddToCart = () => {
-    add(product.slug, qty);
+    add(product.slug, qty, product);
+    flyToCart(imageStageRef.current);
     setAddedNotice(true);
     setTimeout(() => setAddedNotice(false), 2000);
+    announceAdded({ name: product.name, image: product.image, price: product.price, qty });
   };
 
   return (
     <SiteLayout>
-      {/* Breadcrumb Bar */}
-      <div className="border-b border-slate-200/80 bg-white/80 backdrop-blur-md">
-        <div className="container-page py-3.5">
-          <nav className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <Link to="/" className="hover:text-primary transition-colors">
-              Home
-            </Link>
-            <ChevronRight className="size-3 text-slate-400" aria-hidden />
-            <Link to="/shop" className="hover:text-primary transition-colors">
-              Catalog
-            </Link>
-            {category && (
-              <>
-                <ChevronRight className="size-3 text-slate-400" aria-hidden />
-                <Link
-                  to="/category/$slug"
-                  params={{ slug: category.slug }}
-                  className="hover:text-primary transition-colors"
-                >
-                  {category.name}
-                </Link>
-              </>
-            )}
-            <ChevronRight className="size-3 text-slate-400" aria-hidden />
-            <span className="truncate max-w-xs sm:max-w-md font-semibold text-foreground">
-              {product.name}
-            </span>
-          </nav>
-        </div>
-      </div>
+      <div className="mx-auto max-w-[105rem] px-4 pb-6 pt-10 sm:px-6 sm:pt-14">
+        <nav
+          aria-label="Breadcrumb"
+          className="animate-rise flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground"
+        >
+          <Link to="/" className="transition-colors duration-500 hover:text-foreground">
+            Home
+          </Link>
+          <ChevronRight className="size-3.5 text-muted-foreground/50" strokeWidth={1.75} aria-hidden />
+          <Link to="/shop" className="transition-colors duration-500 hover:text-foreground">
+            Shop
+          </Link>
+          {category && (
+            <>
+              <ChevronRight className="size-3.5 text-muted-foreground/50" strokeWidth={1.75} aria-hidden />
+              <Link
+                to="/category/$slug"
+                params={{ slug: category.slug }}
+                className="transition-colors duration-500 hover:text-foreground"
+              >
+                {categoryName}
+              </Link>
+            </>
+          )}
+        </nav>
 
-      <div className="container-page py-6 sm:py-8 lg:py-12">
-        {/* Desktop 2-Column Layout (7 cols left, 5 cols right on lg+) */}
-        <div className="grid gap-8 lg:grid-cols-12 lg:gap-12 items-start">
-          {/* ========================================================= */}
-          {/* LEFT COLUMN: Image Showcase & Technical Specifications    */}
-          {/* ========================================================= */}
-          <div className="lg:col-span-7 space-y-8">
-            {/* Main Product Showcase Card */}
-            <div className="overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-4 sm:p-6 shadow-xs">
-              <div className="relative aspect-square overflow-hidden rounded-xl sm:rounded-2xl bg-slate-50 flex items-center justify-center">
+        <div className="mt-8 grid items-center gap-10 sm:mt-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:gap-16">
+          {/* Image stage */}
+          <div className="animate-rise" style={{ animationDelay: "80ms" }}>
+            <div className="rounded-[2.5rem] bg-foreground/[0.035] p-2 ring-1 ring-foreground/[0.05]">
+              <div ref={imageStageRef} className="relative aspect-square overflow-hidden rounded-[calc(2.5rem-0.5rem)] bg-muted shadow-[inset_0_1px_1px_rgba(255,255,255,0.9)]">
                 {imgError || !product.image ? (
-                  <div className="flex size-full flex-col items-center justify-center bg-slate-50 text-slate-400 p-6 select-none">
-                    <Package className="size-20 sm:size-24 text-slate-300 mb-2" />
-                    <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-slate-500">
-                      Lasertronics PVT LTD
-                    </span>
-                    <span className="text-[11px] text-slate-400 mt-1">Genuine Hardware</span>
+                  <div className="grid size-full place-items-center text-muted-foreground/40">
+                    <Package className="size-20" strokeWidth={1} aria-hidden />
                   </div>
                 ) : (
                   <img
@@ -124,263 +137,226 @@ function ProductPage() {
                     width={800}
                     height={800}
                     onError={() => setImgError(true)}
-                    className="size-full object-contain p-4 transition-transform duration-500 hover:scale-105"
+                    className="size-full object-contain p-8 mix-blend-multiply sm:p-12"
                   />
                 )}
-
-                {/* Badge tags overlay */}
-                <div className="absolute top-4 left-4 flex flex-col gap-1.5 items-start">
-                  {product.badge && (
-                    <span className="rounded-lg bg-primary px-3 py-1 text-[11px] font-extrabold uppercase tracking-wide text-white shadow-xs">
-                      {product.badge}
-                    </span>
-                  )}
-                  {discountPercent && (
-                    <span className="rounded-lg bg-red-600 px-2.5 py-1 text-[11px] font-extrabold uppercase text-white shadow-xs">
-                      {discountPercent}% OFF
-                    </span>
-                  )}
-                </div>
+                {product.badge && (
+                  <span className="absolute left-5 top-5 rounded-full bg-surface/90 px-3.5 py-1.5 text-[13px] font-medium text-foreground shadow-soft sm:left-6 sm:top-6">
+                    {product.badge}
+                  </span>
+                )}
               </div>
             </div>
+          </div>
 
-            {/* Technical Specifications Table */}
-            <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs">
-              <div className="border-b border-slate-100 bg-slate-50/70 px-5 sm:px-6 py-4 flex items-center justify-between">
-                <div>
-                  <h2 className="font-display text-sm sm:text-base font-bold text-foreground">
-                    Technical Specifications
-                  </h2>
-                  <p className="text-[11px] text-muted-foreground mt-0.5">
-                    Verified hardware parameters and electrical characteristics.
-                  </p>
-                </div>
-                <span className="text-[11px] font-bold uppercase text-primary tracking-wider bg-blue-50 px-2.5 py-1 rounded-md">
-                  InTouch Verified
+          {/* Details */}
+          <div className="min-w-0">
+            <div className="animate-rise" style={{ animationDelay: "160ms" }}>
+              {category && (
+                <Link
+                  to="/category/$slug"
+                  params={{ slug: category.slug }}
+                  className="text-[15px] text-muted-foreground transition-colors duration-500 hover:text-foreground"
+                >
+                  {categoryName}
+                </Link>
+              )}
+              <h1 className="mt-3 text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground [overflow-wrap:anywhere]">
+                {product.name}
+              </h1>
+              {sku && <p className="mt-4 font-mono text-[13px] text-muted-foreground">SKU {sku}</p>}
+
+              <div className="mt-10 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+                <span className="text-3xl font-semibold tabular tracking-tight text-foreground sm:text-4xl">
+                  {formatLKR(product.price)}
                 </span>
+                {discountPercent && (
+                  <>
+                    <span className="text-lg tabular text-muted-foreground line-through">{formatLKR(product.oldPrice!)}</span>
+                    <span className="text-[15px] font-medium text-destructive">-{discountPercent}%</span>
+                  </>
+                )}
               </div>
 
-              <div className="p-5 sm:p-6">
-                <dl className="divide-y divide-slate-100 text-xs sm:text-sm">
-                  {product.specs.map((s: { label: string; value: string }, idx: number) => (
+              <p className="mt-3 text-[15px]">
+                {stock > 0 ? (
+                  stock <= 10 ? (
+                    <span className="font-medium text-warning">
+                      Only <span className="tabular">{stock}</span> left in stock
+                    </span>
+                  ) : (
+                    <span className="text-success">In stock</span>
+                  )
+                ) : (
+                  <span className="text-muted-foreground">Out of stock</span>
+                )}
+              </p>
+            </div>
+
+            {/* Quantity and actions */}
+            <div className="animate-rise mt-10" style={{ animationDelay: "240ms" }}>
+              <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+                <label htmlFor="product-qty" className="text-[13px] font-medium text-foreground">
+                  Quantity
+                </label>
+                {qty > 1 && (
+                  <span className="text-[13px] text-muted-foreground">
+                    Subtotal <span className="font-medium tabular text-foreground">{formatLKR(product.price * qty)}</span>
+                  </span>
+                )}
+              </div>
+              <div className="mt-3 flex gap-3">
+                <div className="flex h-14 shrink-0 items-center rounded-full bg-surface p-1 ring-1 ring-foreground/10">
+                  <button
+                    type="button"
+                    aria-label="Decrease quantity"
+                    onClick={() => setQty((q) => Math.max(1, q - 1))}
+                    className={stepButton}
+                  >
+                    <Minus className="size-4" strokeWidth={1.75} aria-hidden />
+                  </button>
+                  <output
+                    id="product-qty"
+                    aria-live="polite"
+                    className="w-8 text-center text-[16px] font-semibold tabular text-foreground"
+                  >
+                    {qty}
+                  </output>
+                  <button
+                    type="button"
+                    aria-label="Increase quantity"
+                    onClick={() => setQty((q) => q + 1)}
+                    className={stepButton}
+                  >
+                    <Plus className="size-4" strokeWidth={1.75} aria-hidden />
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleAddToCart}
+                  className={`${bigButton} min-w-0 flex-1 !px-5 ${
+                    addedNotice ? "bg-success text-white" : "bg-primary text-primary-foreground hover:bg-primary-dark"
+                  }`}
+                >
+                  {addedNotice && <Check className="size-[18px] animate-[badge-pop_0.6s_var(--ease-out-expo)]" strokeWidth={2} aria-hidden />}
+                  <span aria-live="polite">{addedNotice ? "Added to cart" : "Add to cart"}</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  add(product.slug, qty, product);
+                  flyToCart(imageStageRef.current);
+                  window.setTimeout(() => navigate({ to: "/checkout" }), 650);
+                }}
+                className={`${bigButton} mt-3 text-foreground ring-1 ring-foreground/10 hover:bg-foreground/[0.04]`}
+              >
+                Buy now
+              </button>
+            </div>
+
+            {/* Description */}
+            {product.blurb && (
+              <div className="reveal mt-10">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">Overview</h2>
+                <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-muted-foreground">{product.blurb}</p>
+              </div>
+            )}
+
+          </div>
+        </div>
+
+        {/* Specs and delivery, side by side under the fold */}
+        <div className="mt-6 grid items-start gap-4 sm:mt-8 lg:grid-cols-2">
+            {/* Specs */}
+            {specs.length > 0 && (
+              <div className={`reveal ${panelClass}`}>
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">Specifications</h2>
+                <dl className="mt-6 text-[15px]">
+                  {specs.map((s: { label: string; value: string }) => (
                     <div
                       key={s.label}
-                      className={`grid grid-cols-1 sm:grid-cols-3 gap-2 py-3 ${
-                        idx % 2 === 0 ? "bg-slate-50/40 rounded-lg px-3" : "px-3"
-                      }`}
+                      className="grid grid-cols-[minmax(0,9rem)_minmax(0,1fr)] gap-6 border-t border-foreground/[0.06] py-4 first:border-t-0 first:pt-0 last:pb-0"
                     >
-                      <dt className="font-semibold text-slate-500 sm:col-span-1">{s.label}</dt>
-                      <dd className="font-bold text-foreground sm:col-span-2">{s.value}</dd>
+                      <dt className="text-muted-foreground">{s.label}</dt>
+                      <dd className="break-words tabular text-foreground">{s.value}</dd>
                     </div>
                   ))}
                 </dl>
               </div>
-            </div>
+            )}
 
-            {/* Overview / Blurb Details */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 sm:p-6 shadow-xs">
-              <h3 className="font-display text-sm sm:text-base font-bold text-foreground mb-2">
-                Product Description & Applications
-              </h3>
-              <p className="text-xs sm:text-sm leading-relaxed text-slate-600">
-                {product.blurb}
-              </p>
-              <div className="mt-4 pt-4 border-t border-slate-100 flex items-center gap-2 text-xs text-muted-foreground">
-                <Info className="size-4 text-primary shrink-0" />
-                <span>
-                  For custom engineering requirements or bulk enterprise requests, contact our technical team in Colombo.
-                </span>
-              </div>
-            </div>
-          </div>
-
-          {/* ========================================================= */}
-          {/* RIGHT COLUMN: Sticky Buy Box & Purchasing Assurance       */}
-          {/* ========================================================= */}
-          <div className="lg:col-span-5 lg:sticky lg:top-28 space-y-6">
-            <div className="rounded-2xl sm:rounded-3xl border border-slate-200/80 bg-white p-5 sm:p-7 shadow-sm">
-              {/* Category, SKU, and Rating */}
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-extrabold uppercase tracking-widest text-primary">
-                  {category?.name || "Hardware"}
-                </span>
-                <span className="text-[11px] font-mono text-slate-400">
-                  SKU: {product.slug.toUpperCase().slice(0, 10)}
-                </span>
-              </div>
-
-              {/* Title */}
-              <h1 className="mt-2.5 font-display text-xl sm:text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground leading-snug">
-                {product.name}
-              </h1>
-
-              {/* Ratings */}
-              <div className="mt-3 flex items-center gap-2">
-                <div className="flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200/60 px-2 py-0.5 text-xs font-bold text-amber-900">
-                  <Star className="size-3.5 fill-amber-400 text-amber-400" aria-hidden />
-                  <span>{product.rating.toFixed(1)}</span>
-                </div>
-                <span className="text-xs text-muted-foreground">
-                  ({product.reviews} customer reviews)
-                </span>
-                <span className="text-slate-300">•</span>
-                <span className="text-xs font-semibold text-emerald-600 flex items-center gap-1">
-                  <Check className="size-3 text-emerald-600" /> Verified Purchase
-                </span>
-              </div>
-
-              {/* Pricing Section */}
-              <div className="mt-5 pt-4 border-t border-slate-100">
-                <div className="flex flex-wrap items-baseline gap-3">
-                  <span className="font-display text-3xl sm:text-4xl font-black text-foreground">
-                    {formatLKR(product.price)}
+            {/* Delivery */}
+            <div className={`reveal ${specs.length > 0 ? "" : "lg:col-span-2"} ${panelClass}`} style={{ ["--reveal-delay" as string]: "90ms" }}>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">Delivery and pickup</h2>
+              <ul className="mt-8 space-y-7">
+                <li className="flex gap-4">
+                  <span className={deliveryIcon}>
+                    <Truck className="size-5" strokeWidth={1.5} aria-hidden />
                   </span>
-                  {product.oldPrice && (
-                    <span className="text-base text-muted-foreground line-through">
-                      {formatLKR(product.oldPrice)}
+                  <span className="pt-0.5">
+                    <span className="block text-[15px] font-medium text-foreground">Island-wide delivery</span>
+                    <span className="mt-1 block text-[15px] leading-relaxed text-muted-foreground">
+                      Free on orders over LKR 15,000.
                     </span>
-                  )}
-                  {discountPercent && (
-                    <span className="rounded-md bg-emerald-100 px-2 py-0.5 text-xs font-bold text-emerald-800">
-                      Save {discountPercent}%
-                    </span>
-                  )}
-                </div>
-                <p className="mt-1 text-[11px] text-slate-400">
-                  Inclusive of all taxes • InTouch ERP live stock
-                </p>
-              </div>
-
-              {/* Stock Status Indicator */}
-              <div className="mt-4 flex items-center gap-2 rounded-xl bg-emerald-50 border border-emerald-200/60 p-2.5 text-xs font-bold text-emerald-800">
-                <span className="size-2 rounded-full bg-emerald-500 animate-pulse" />
-                <span>In Stock — Available for Immediate Island-Wide Dispatch</span>
-              </div>
-
-              {/* Quantity Stepper & Subtotal */}
-              <div className="mt-5 flex items-center justify-between gap-3 bg-slate-50/80 rounded-xl p-3 border border-slate-100">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-600">Quantity:</span>
-                  <div className="flex items-center rounded-lg border border-slate-200 bg-white shadow-2xs">
-                    <button
-                      type="button"
-                      aria-label="Decrease quantity"
-                      onClick={() => setQty((q) => Math.max(1, q - 1))}
-                      className="grid size-8 place-items-center text-slate-600 hover:bg-slate-100 active:scale-90 transition-transform cursor-pointer"
-                    >
-                      <Minus className="size-3.5" aria-hidden />
-                    </button>
-                    <span className="w-8 text-center text-xs font-extrabold text-foreground">{qty}</span>
-                    <button
-                      type="button"
-                      aria-label="Increase quantity"
-                      onClick={() => setQty((q) => q + 1)}
-                      className="grid size-8 place-items-center text-slate-600 hover:bg-slate-100 active:scale-90 transition-transform cursor-pointer"
-                    >
-                      <Plus className="size-3.5" aria-hidden />
-                    </button>
-                  </div>
-                </div>
-
-                <div className="text-right">
-                  <span className="text-[10px] text-muted-foreground uppercase font-bold block">
-                    Subtotal
                   </span>
-                  <strong className="text-sm font-extrabold text-primary">
-                    {formatLKR(product.price * qty)}
-                  </strong>
-                </div>
-              </div>
-
-              {/* Primary Call-to-Actions */}
-              <div className="mt-5 space-y-2.5">
-                <button
-                  type="button"
-                  onClick={handleAddToCart}
-                  className="w-full flex items-center justify-center gap-2 min-h-12 rounded-xl bg-primary px-6 text-sm font-bold text-white shadow-md hover:bg-primary/90 active:scale-[0.99] transition-all cursor-pointer"
-                >
-                  <ShoppingCart className="size-4.5" aria-hidden />
-                  <span>{addedNotice ? "Added to Cart!" : "Add to Cart"}</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    add(product.slug, qty);
-                    navigate({ to: "/checkout" });
-                  }}
-                  className="w-full min-h-12 rounded-xl border border-slate-900 bg-slate-900 px-6 text-sm font-bold text-white shadow-sm hover:bg-slate-800 active:scale-[0.99] transition-all cursor-pointer text-center"
-                >
-                  Buy Now with 1-Click Checkout
-                </button>
-              </div>
-
-              {/* Delivery & Trust Assurance Badges */}
-              <div className="mt-6 pt-5 border-t border-slate-100 space-y-3 text-xs text-slate-600">
-                <div className="flex items-start gap-2.5">
-                  <Truck className="size-4 text-primary shrink-0 mt-0.5" aria-hidden />
-                  <div>
-                    <strong className="font-bold text-foreground">Island-Wide Courier Delivery</strong>
-                    <p className="text-[11px] text-muted-foreground">
-                      Dispatched within 24h via prompt courier across all Sri Lankan districts.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <ShieldCheck className="size-4 text-primary shrink-0 mt-0.5" aria-hidden />
-                  <div>
-                    <strong className="font-bold text-foreground">Genuine Warranty & Support</strong>
-                    <p className="text-[11px] text-muted-foreground">
-                      Official Lasertronics warranty backing with technical repair support in Colombo.
-                    </p>
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-2.5">
-                  <Undo2 className="size-4 text-primary shrink-0 mt-0.5" aria-hidden />
-                  <div>
-                    <strong className="font-bold text-foreground">7-Day Defective Replacement</strong>
-                    <p className="text-[11px] text-muted-foreground">
-                      Hassle-free exchange policy for any verified component manufacturing defects.
-                    </p>
-                  </div>
-                </div>
-              </div>
+                </li>
+                <li className="flex gap-4">
+                  <span className={deliveryIcon}>
+                    <Store className="size-5" strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <span className="pt-0.5">
+                    <span className="block text-[15px] font-medium text-foreground">Pickup in Colombo 11</span>
+                    <span className="mt-1 block text-[15px] leading-relaxed text-muted-foreground">
+                      91 1st Cross St. Monday to Saturday, 9 AM to 7 PM.
+                    </span>
+                  </span>
+                </li>
+                <li className="flex gap-4">
+                  <span className={deliveryIcon}>
+                    <Phone className="size-5" strokeWidth={1.5} aria-hidden />
+                  </span>
+                  <span className="pt-0.5">
+                    <span className="block text-[15px] font-medium text-foreground">Questions or bulk orders</span>
+                    <a
+                      href="tel:+94777882156"
+                      className="mt-1 block text-[15px] tabular text-muted-foreground transition-colors duration-500 hover:text-primary"
+                    >
+                      +94 77 788 2156
+                    </a>
+                  </span>
+                </li>
+              </ul>
             </div>
-          </div>
         </div>
-      </div>
 
-      {/* Related Products Rail */}
-      {related.length > 0 && (
-        <section className="container-page pb-14 sm:pb-20">
-          <div className="border-t border-slate-200 pt-10 sm:pt-12">
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <span className="text-[11px] font-extrabold uppercase tracking-wider text-primary">
-                  Frequently Paired Hardware
-                </span>
-                <h2 className="mt-1 font-display text-xl sm:text-2xl font-extrabold tracking-tight text-foreground">
-                  You May Also Like
-                </h2>
-              </div>
-              <Link
-                to="/shop"
-                className="hidden sm:inline-flex items-center gap-1 text-xs font-bold text-primary hover:underline"
+        {/* Related products */}
+        {related.length > 0 && (
+          <section className="pt-20 sm:pt-28" aria-labelledby="related-heading">
+            <div className="reveal flex flex-wrap items-end justify-between gap-6">
+              <h2
+                id="related-heading"
+                className="max-w-[18ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground"
               >
-                View Full Catalog <ChevronRight className="size-3.5" />
-              </Link>
+                More in {categoryName || "this category"}.
+              </h2>
+              {category && (
+                <Link to="/category/$slug" params={{ slug: category.slug }} className={ctaSecondary}>
+                  See all
+                </Link>
+              )}
             </div>
 
-            <div className="grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+            <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {related.map((p) => (
-                <ProductCard key={p.slug} product={p} />
+                <div key={p.slug} className="reveal">
+                  <ProductCard product={p} showCategory={false} />
+                </div>
               ))}
             </div>
-          </div>
-        </section>
-      )}
+          </section>
+        )}
+      </div>
     </SiteLayout>
   );
 }

@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, Lock, WifiOff, Package, PhoneCall, MapPin } from "lucide-react";
+import { Banknote, Check, CreditCard, Landmark, Package, ShoppingBag, WifiOff, type LucideIcon } from "lucide-react";
 import { toast } from "sonner";
 import { SiteLayout } from "@/components/layout/SiteLayout";
+import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
 import { useCart } from "@/lib/cart";
 import { usePWA } from "@/hooks/usePWA";
@@ -29,11 +30,33 @@ const fields = [
   { id: "postal", label: "Postal code", type: "text", autoComplete: "postal-code", placeholder: "e.g. 00300" },
 ];
 
+/** Fields that take the full row in the two-column form grid. */
+const WIDE_FIELDS = new Set(["name", "address"]);
+
+type PaymentMethod = "cod" | "bank" | "card";
+
+const paymentOptions: { id: PaymentMethod; label: string; note: string; icon: LucideIcon }[] = [
+  { id: "cod", label: "Cash on delivery", note: "Pay the courier in cash when your order arrives.", icon: Banknote },
+  { id: "bank", label: "Bank transfer", note: "We send the account details by email and SMS after you order.", icon: Landmark },
+  { id: "card", label: "Card on delivery", note: "Pay by card on the courier's handheld terminal.", icon: CreditCard },
+];
+
+const inputClass =
+  "mt-2 h-12 w-full rounded-2xl bg-surface px-4 text-[15px] text-foreground outline-none ring-1 ring-foreground/10 transition-shadow duration-500 ease-[var(--ease-out-expo)] placeholder:text-muted-foreground/60 hover:ring-foreground/20 focus:ring-2 focus:ring-ring/40 aria-[invalid=true]:ring-2 aria-[invalid=true]:ring-destructive/50";
+
+const panelClass = "rounded-[2rem] bg-surface shadow-soft ring-1 ring-foreground/[0.04]";
+
+/** ctaAccent at the larger full-width h-14 size. */
+const placeOrderButton =
+  "flex h-14 w-full items-center justify-center gap-2 rounded-full bg-primary px-8 text-[16px] font-medium text-primary-foreground transition-[transform,background-color] duration-500 ease-[var(--ease-out-expo)] hover:bg-primary-dark active:scale-[0.98] disabled:cursor-not-allowed disabled:bg-foreground/[0.08] disabled:text-muted-foreground disabled:active:scale-100";
+
+const pageWrap = "mx-auto max-w-[105rem] px-4 pb-4 pt-10 sm:px-6 sm:pt-14";
+
 function CheckoutPage() {
   const { isOnline } = usePWA();
   const { items, subtotal, shipping, total, clear } = useCart();
   const [placed, setPlaced] = useState(false);
-  const [payment, setPayment] = useState<"cod" | "bank" | "card">("cod");
+  const [payment, setPayment] = useState<PaymentMethod>("cod");
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [confirmedOrderId, setConfirmedOrderId] = useState<string>("");
   const [confirmedTotal, setConfirmedTotal] = useState<number>(0);
@@ -45,6 +68,27 @@ function CheckoutPage() {
     city: "",
     postal: "",
   });
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const focusedInvalid = useRef(false);
+
+  const handleInvalid = (e: React.InvalidEvent<HTMLInputElement>, id: string, label: string) => {
+    e.preventDefault();
+    const v = e.currentTarget.validity;
+    const message = v.valueMissing
+      ? `Enter your ${label.toLowerCase()}.`
+      : v.typeMismatch
+        ? `Enter a valid ${label.toLowerCase()}.`
+        : e.currentTarget.validationMessage;
+    setErrors((prev) => ({ ...prev, [id]: message }));
+    // Invalid events fire in DOM order during submit; focus the first one only.
+    if (!focusedInvalid.current) {
+      focusedInvalid.current = true;
+      e.currentTarget.focus();
+      requestAnimationFrame(() => {
+        focusedInvalid.current = false;
+      });
+    }
+  };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -57,7 +101,7 @@ function CheckoutPage() {
         slug: it.product.slug,
         name: it.product.name,
         price: it.product.price,
-        quantity: it.quantity,
+        quantity: it.qty,
         image: it.product.image,
       }));
 
@@ -88,42 +132,88 @@ function CheckoutPage() {
   if (placed) {
     return (
       <SiteLayout>
-        <div className="container-page py-10 sm:py-16 text-center">
-          <div className="glass-card mx-auto max-w-lg rounded-2xl sm:rounded-3xl border border-white/80 bg-white/75 p-6 sm:p-12 shadow-2xl backdrop-blur-2xl space-y-4">
-            <div className="mx-auto grid size-14 sm:size-16 place-items-center rounded-full bg-emerald-100 text-emerald-600 shadow-sm">
-              <CheckCircle2 className="size-8 sm:size-9" />
-            </div>
-            <div>
-              <h1 className="font-display text-2xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-                Order Confirmed!
-              </h1>
-              {confirmedOrderId && (
-                <div className="mt-2 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-50 border border-blue-200 text-blue-700 font-mono text-xs font-bold">
-                  <Package className="size-3.5" /> Order ID: #{confirmedOrderId}
-                </div>
-              )}
-            </div>
+        <div className={pageWrap}>
+          <div className={`animate-rise mx-auto max-w-3xl px-8 py-20 text-center sm:px-14 sm:py-24 ${panelClass}`}>
+            <span className="relative mx-auto grid size-24 place-items-center text-success" aria-hidden>
+              <span className="absolute inset-0 rounded-full bg-success/15 animate-[success-ripple_1.6s_var(--ease-out-expo)_0.9s_both]" />
+              <svg viewBox="0 0 52 52" className="relative size-24">
+                <circle
+                  cx="26"
+                  cy="26"
+                  r="24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  pathLength={1}
+                  className="[stroke-dasharray:1] animate-[draw-stroke_0.8s_var(--ease-out-expo)_0.15s_both]"
+                />
+                <path
+                  d="M15 27 l7.5 7.5 L37 19"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  pathLength={1}
+                  className="[stroke-dasharray:1] animate-[draw-stroke_0.55s_var(--ease-out-expo)_0.75s_both]"
+                />
+              </svg>
+            </span>
+            <h1 className="mt-10 text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
+              Order placed.
+            </h1>
+            {confirmedOrderId && (
+              <p className="mt-6 text-[15px] text-muted-foreground">
+                Order number <span className="font-mono text-foreground">#{confirmedOrderId}</span>
+              </p>
+            )}
 
-            <p className="mx-auto text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              Thank you, <strong>{formData.name || "Customer"}</strong>. Your order of <strong>{formatLKR(confirmedTotal)}</strong> has been registered in the system.
+            <p className="mx-auto mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
+              Thank you, {formData.name || "customer"}. Your order of{" "}
+              <span className="font-semibold tabular text-foreground">{formatLKR(confirmedTotal)}</span> has been received.
             </p>
 
-            <div className="p-3.5 rounded-2xl bg-white/80 border border-slate-200/80 text-left text-xs space-y-2 text-slate-600 font-medium">
-              <div className="flex items-center gap-2">
-                <PhoneCall className="size-3.5 text-blue-600 shrink-0" />
-                <span>We will call you on <strong>{formData.phone}</strong> to confirm dispatch.</span>
+            <dl className="mx-auto mt-12 max-w-md rounded-[1.5rem] bg-foreground/[0.03] px-6 py-2 text-left text-[15px]">
+              <div className="flex justify-between gap-6 py-4">
+                <dt className="shrink-0 text-muted-foreground">Phone</dt>
+                <dd className="text-right tabular text-foreground">{formData.phone}</dd>
               </div>
-              <div className="flex items-center gap-2">
-                <MapPin className="size-3.5 text-blue-600 shrink-0" />
-                <span>Delivery: {formData.address}, {formData.city}</span>
+              <div className="flex justify-between gap-6 border-t border-foreground/[0.06] py-4">
+                <dt className="shrink-0 text-muted-foreground">Deliver to</dt>
+                <dd className="min-w-0 break-words text-right text-foreground">
+                  {formData.address}, {formData.city}
+                </dd>
               </div>
-            </div>
+            </dl>
+            <p className="mt-6 text-[15px] text-muted-foreground">We will phone you to confirm before dispatch.</p>
 
-            <Link
-              to="/shop"
-              className="apple-btn-primary mt-6 inline-flex min-h-11 sm:min-h-12 items-center rounded-full px-7 sm:px-8 text-xs font-bold shadow-md text-center"
-            >
-              Continue Shopping
+            <Link to="/shop" className={`${ctaPrimary} mt-10`}>
+              Continue shopping
+              <ArrowChip />
+            </Link>
+          </div>
+        </div>
+      </SiteLayout>
+    );
+  }
+
+  if (items.length === 0) {
+    return (
+      <SiteLayout>
+        <div className={pageWrap}>
+          <div className={`animate-rise mx-auto max-w-3xl px-8 py-24 text-center sm:py-28 ${panelClass}`}>
+            <span className="mx-auto grid size-20 place-items-center rounded-full bg-foreground/[0.04] text-foreground">
+              <ShoppingBag className="size-8" strokeWidth={1.25} aria-hidden />
+            </span>
+            <h1 className="mt-10 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground">
+              Nothing to check out yet.
+            </h1>
+            <p className="mx-auto mt-6 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
+              Your cart is empty. Add a few parts, then come back here to place your order.
+            </p>
+            <Link to="/shop" className={`${ctaPrimary} mt-10`}>
+              Browse the shop
+              <ArrowChip />
             </Link>
           </div>
         </div>
@@ -133,167 +223,189 @@ function CheckoutPage() {
 
   return (
     <SiteLayout>
-      <div className="container-page py-6 sm:py-10 lg:py-14">
-        <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-          Secure Checkout
-        </h1>
+      <div className={pageWrap}>
+        <div className="animate-rise">
+          <h1 className="text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
+            Checkout.
+          </h1>
+          <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
+            Delivery anywhere in Sri Lanka, free on orders over LKR 15,000.
+          </p>
+        </div>
 
-        {items.length === 0 ? (
-          <div className="glass-card mt-8 sm:mt-10 rounded-2xl sm:rounded-3xl border border-white/80 bg-white/70 p-8 sm:p-12 text-center backdrop-blur-xl">
-            <p className="text-sm font-semibold text-muted-foreground">There is nothing in your cart to checkout yet.</p>
-            <Link
-              to="/shop"
-              className="apple-btn-primary mt-6 inline-flex min-h-11 sm:min-h-12 items-center rounded-full px-7 sm:px-8 text-xs font-bold shadow-md text-center"
+        <form
+          onSubmit={handleSubmit}
+          className="mt-10 grid items-start gap-6 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_26rem] lg:gap-8"
+        >
+          <div className="space-y-6">
+            <section
+              aria-labelledby="delivery-heading"
+              className={`animate-rise p-8 sm:p-10 ${panelClass}`}
+              style={{ animationDelay: "120ms" }}
             >
-              Browse Products
-            </Link>
-          </div>
-        ) : (
-          <form
-            onSubmit={handleSubmit}
-            className="mt-6 sm:mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]"
-          >
-            <div className="space-y-5 sm:space-y-6">
-              {/* Delivery Details Glass Card */}
-              <section className="glass-card rounded-2xl sm:rounded-3xl border border-white/85 bg-white/80 p-4.5 sm:p-7 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,1)] backdrop-blur-2xl">
-                <h2 className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
-                  1. Delivery Details
-                </h2>
-                <div className="mt-4 sm:mt-5 grid gap-3.5 sm:gap-4 sm:grid-cols-2">
-                  {fields.map((f) => (
-                    <label key={f.id} className="block min-w-0">
-                      <span className="text-xs font-bold text-foreground/80">{f.label}</span>
+              <h2 id="delivery-heading" className="text-2xl font-semibold tracking-tight text-foreground">
+                Delivery details
+              </h2>
+              <div className="mt-8 grid gap-x-4 gap-y-6 sm:grid-cols-2">
+                {fields.map((f) => {
+                  const error = errors[f.id];
+                  const errorId = `checkout-${f.id}-error`;
+                  return (
+                    <label key={f.id} className={`block min-w-0 ${WIDE_FIELDS.has(f.id) ? "sm:col-span-2" : ""}`}>
+                      <span className="text-[13px] font-medium text-foreground">{f.label}</span>
                       <input
                         required
                         type={f.type}
                         placeholder={f.placeholder}
                         value={formData[f.id as keyof typeof formData]}
-                        onChange={(e) =>
-                          setFormData((prev) => ({ ...prev, [f.id]: e.target.value }))
-                        }
+                        onChange={(e) => {
+                          setFormData((prev) => ({ ...prev, [f.id]: e.target.value }));
+                          if (errors[f.id])
+                            setErrors((prev) => {
+                              const next = { ...prev };
+                              delete next[f.id];
+                              return next;
+                            });
+                        }}
+                        onInvalid={(e) => handleInvalid(e, f.id, f.label)}
                         autoComplete={f.autoComplete}
-                        className="glass-input mt-1.5 min-h-11 sm:min-h-12 w-full rounded-xl border border-white/80 bg-white/70 px-3.5 sm:px-4 text-xs sm:text-sm text-foreground shadow-xs outline-none focus:border-blue-500 focus:bg-white"
+                        aria-invalid={error ? true : undefined}
+                        aria-describedby={error ? errorId : undefined}
+                        className={`${inputClass} ${f.type === "tel" || f.id === "postal" ? "tabular" : ""}`}
                       />
+                      {error && (
+                        <span id={errorId} className="mt-2 block text-[13px] text-destructive">
+                          {error}
+                        </span>
+                      )}
                     </label>
-                  ))}
-                </div>
-              </section>
+                  );
+                })}
+              </div>
+            </section>
 
-              {/* Payment Method Glass Card */}
-              <section className="glass-card rounded-2xl sm:rounded-3xl border border-white/85 bg-white/80 p-4.5 sm:p-7 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,1)] backdrop-blur-2xl">
-                <h2 className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
-                  2. Payment Method
-                </h2>
-                <div className="mt-4 sm:mt-5 space-y-2 sm:space-y-2.5">
-                  {[
-                    { id: "cod", label: "Cash on Delivery", note: "Pay the courier safely on doorstep arrival" },
-                    { id: "bank", label: "Direct Bank Transfer", note: "Account details sent via email & SMS after order" },
-                    { id: "card", label: "Card on Delivery (POS)", note: "Courier carries handheld wireless terminal" },
-                  ].map((o) => (
+            <section
+              aria-labelledby="payment-heading"
+              className={`reveal p-8 sm:p-10 ${panelClass}`}
+            >
+              <h2 id="payment-heading" className="text-2xl font-semibold tracking-tight text-foreground">
+                Payment method
+              </h2>
+              <div className="mt-8 space-y-3" role="radiogroup" aria-labelledby="payment-heading">
+                {paymentOptions.map((o) => {
+                  const selected = payment === o.id;
+                  const Icon = o.icon;
+                  return (
                     <label
                       key={o.id}
-                      className={`flex min-h-12 sm:min-h-14 cursor-pointer items-center gap-3 sm:gap-3.5 rounded-2xl border px-3.5 sm:px-4.5 py-2.5 sm:py-3 transition-all ${
-                        payment === o.id
-                          ? "border-blue-500/80 bg-blue-50/70 shadow-[0_2px_12px_rgba(8,120,209,0.12)]"
-                          : "border-white/80 bg-white/60 hover:bg-white/90"
+                      className={`flex cursor-pointer items-center gap-4 rounded-[1.5rem] bg-surface p-5 transition-[box-shadow,background-color] duration-500 ease-[var(--ease-out-expo)] has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-ring sm:p-6 ${
+                        selected ? "ring-2 ring-primary" : "ring-1 ring-foreground/10 hover:bg-foreground/[0.02] hover:ring-foreground/20"
                       }`}
                     >
                       <input
                         type="radio"
                         name="payment"
                         value={o.id}
-                        checked={payment === o.id}
+                        checked={selected}
                         onChange={() => setPayment(o.id)}
-                        className="size-4 shrink-0 accent-blue-600 text-blue-600"
+                        className="sr-only"
                       />
-                      <span className="min-w-0">
-                        <span className="block text-xs sm:text-sm font-bold text-foreground">{o.label}</span>
-                        <span className="block text-[11px] sm:text-xs text-muted-foreground leading-tight">{o.note}</span>
+                      <span
+                        className={`hidden size-12 shrink-0 place-items-center rounded-full transition-colors duration-500 sm:grid ${
+                          selected ? "bg-primary/10 text-primary" : "bg-foreground/[0.04] text-foreground"
+                        }`}
+                        aria-hidden
+                      >
+                        <Icon className="size-5" strokeWidth={1.5} />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block text-[16px] font-medium tracking-tight text-foreground">{o.label}</span>
+                        <span className="mt-1 block text-[14px] leading-relaxed text-muted-foreground">{o.note}</span>
+                      </span>
+                      <span
+                        className={`grid size-6 shrink-0 place-items-center rounded-full transition-colors duration-500 ${
+                          selected ? "bg-primary text-primary-foreground" : "ring-1 ring-foreground/20"
+                        }`}
+                        aria-hidden
+                      >
+                        {selected && <Check className="size-3.5" strokeWidth={2.5} />}
                       </span>
                     </label>
-                  ))}
-                </div>
-              </section>
-            </div>
+                  );
+                })}
+              </div>
+            </section>
+          </div>
 
-            {/* Apple Floating Glass Receipt Panel */}
-            <aside className="h-fit rounded-2xl sm:rounded-3xl border border-white/85 bg-white/80 p-4.5 sm:p-6 shadow-[0_12px_40px_-6px_rgba(10,35,80,0.12),inset_0_1px_0_0_rgba(255,255,255,1)] backdrop-blur-2xl lg:sticky lg:top-28">
-              <h2 className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
-                Order Summary
-              </h2>
-              <ul className="mt-3.5 sm:mt-4 space-y-3 sm:space-y-3.5 divide-y divide-slate-200/50">
-                {items.map(({ product, qty }) => (
-                  <li key={product.slug} className="flex gap-2.5 sm:gap-3 pt-3 sm:pt-3.5 first:pt-0">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      width={800}
-                      height={800}
-                      loading="lazy"
-                      className="size-10 sm:size-12 shrink-0 rounded-xl object-cover ring-1 ring-black/5"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="line-clamp-2 text-xs font-bold text-foreground leading-snug">{product.name}</span>
-                      <span className="block text-[10.5px] sm:text-[11px] text-muted-foreground font-medium">Qty: {qty}</span>
-                    </span>
-                    <span className="shrink-0 text-xs font-extrabold text-foreground">
-                      {formatLKR(product.price * qty)}
-                    </span>
-                  </li>
-                ))}
-              </ul>
-
-              <dl className="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3 border-t border-slate-200/60 pt-3.5 sm:pt-4 text-xs sm:text-sm">
-                <div className="flex justify-between text-muted-foreground">
-                  <dt>Subtotal</dt>
-                  <dd className="font-semibold text-foreground">{formatLKR(subtotal)}</dd>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <dt>Island-Wide Delivery</dt>
-                  <dd className="font-semibold text-foreground">
-                    {shipping === 0 ? <span className="font-bold text-emerald-600">FREE</span> : formatLKR(shipping)}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-t border-slate-200/60 pt-2.5 sm:pt-3 text-sm sm:text-base">
-                  <dt className="font-bold text-foreground">Total</dt>
-                  <dd className="font-display font-extrabold text-foreground">{formatLKR(total)}</dd>
-                </div>
-              </dl>
-
-              {!isOnline && (
-                <div className="mt-4 p-3 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-700 text-xs flex items-start gap-2">
-                  <WifiOff className="size-4 shrink-0 mt-0.5" />
-                  <span>
-                    You are currently offline. Please reconnect to submit and confirm your order with Colombo dispatch.
+          <aside
+            className={`animate-rise p-8 sm:p-10 lg:sticky lg:top-28 ${panelClass}`}
+            style={{ animationDelay: "200ms" }}
+          >
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Your order</h2>
+            <ul className="mt-8 space-y-5">
+              {items.map(({ product, qty }) => (
+                <li key={product.slug} className="flex items-center gap-4">
+                  <span className="grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-muted">
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt=""
+                        width={128}
+                        height={128}
+                        loading="lazy"
+                        className="size-full object-contain p-2 mix-blend-multiply"
+                      />
+                    ) : (
+                      <Package className="size-6 text-muted-foreground/50" strokeWidth={1.25} aria-hidden />
+                    )}
                   </span>
-                </div>
-              )}
+                  <span className="min-w-0 flex-1">
+                    <span className="line-clamp-2 text-[15px] font-medium leading-snug tracking-tight text-foreground">
+                      {product.name}
+                    </span>
+                    <span className="mt-1 block text-[13px] text-muted-foreground">
+                      Qty <span className="tabular">{qty}</span>
+                    </span>
+                  </span>
+                  <span className="shrink-0 whitespace-nowrap text-[15px] font-medium tabular text-foreground">
+                    {formatLKR(product.price * qty)}
+                  </span>
+                </li>
+              ))}
+            </ul>
 
-              <button
-                type="submit"
-                disabled={!isOnline}
-                className={`mt-5 sm:mt-6 flex min-h-11 sm:min-h-12 w-full items-center justify-center gap-2 rounded-full text-xs sm:text-sm font-bold shadow-lg text-center transition-all ${
-                  isOnline
-                    ? "apple-btn-primary"
-                    : "bg-slate-300 text-slate-500 cursor-not-allowed border border-slate-300 shadow-none"
-                }`}
-              >
-                {isOnline ? (
-                  <>
-                    <Lock className="size-4" aria-hidden /> Confirm & Place Order
-                  </>
-                ) : (
-                  <>
-                    <WifiOff className="size-4" aria-hidden /> Connection Required to Order
-                  </>
-                )}
-              </button>
-              <p className="mt-3 text-center text-[10.5px] sm:text-[11px] text-muted-foreground">
-                🔒 256-Bit Encrypted • Authentic Sri Lanka Store
+            <dl className="mt-8 space-y-4 border-t border-foreground/[0.06] pt-8 text-[15px]">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Subtotal</dt>
+                <dd className="tabular text-foreground">{formatLKR(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Delivery</dt>
+                <dd className="tabular text-foreground">
+                  {shipping === 0 ? <span className="text-success">Free</span> : formatLKR(shipping)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 border-t border-foreground/[0.06] pt-6">
+                <dt className="text-lg font-medium text-foreground">Total</dt>
+                <dd className="text-2xl font-semibold tabular tracking-tight text-foreground">{formatLKR(total)}</dd>
+              </div>
+            </dl>
+
+            {!isOnline && (
+              <p className="mt-6 flex items-start gap-3 rounded-2xl bg-foreground/[0.04] px-5 py-4 text-[14px] text-foreground">
+                <WifiOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
+                <span>You are offline. Reconnect to place your order.</span>
               </p>
-            </aside>
-          </form>
-        )}
+            )}
+
+            <button type="submit" disabled={!isOnline || isSubmitting} className={`${placeOrderButton} mt-8`}>
+              {!isOnline ? "Connection required" : isSubmitting ? "Placing order..." : "Place order"}
+            </button>
+            <p className="mt-4 text-center text-[13px] text-muted-foreground">
+              We will call you to confirm before dispatch.
+            </p>
+          </aside>
+        </form>
       </div>
     </SiteLayout>
   );

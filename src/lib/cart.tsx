@@ -1,7 +1,12 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { getProduct, type Product } from "@/data/products";
 
-export type CartLine = { slug: string; qty: number };
+/**
+ * `product` is a snapshot taken when the line is added. Live ERP products are only registered in the
+ * browser after a catalogue page loads, so a cart opened directly (reload, return visit) falls back
+ * to the snapshot instead of silently dropping the item.
+ */
+export type CartLine = { slug: string; qty: number; product?: Product | undefined };
 
 type CartContextValue = {
   lines: CartLine[];
@@ -10,7 +15,7 @@ type CartContextValue = {
   subtotal: number;
   shipping: number;
   total: number;
-  add: (slug: string, qty?: number) => void;
+  add: (slug: string, qty?: number, product?: Product | undefined) => void;
   setQty: (slug: string, qty: number) => void;
   remove: (slug: string) => void;
   clear: () => void;
@@ -44,7 +49,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<CartContextValue>(() => {
     const items = lines
-      .map((l) => ({ product: getProduct(l.slug), qty: l.qty }))
+      .map((l) => ({ product: getProduct(l.slug) ?? l.product, qty: l.qty }))
       .filter((i): i is { product: Product; qty: number } => Boolean(i.product));
     const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
     const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT;
@@ -56,11 +61,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotal,
       shipping,
       total: subtotal + shipping,
-      add: (slug, qty = 1) =>
+      add: (slug, qty = 1, product) =>
         setLines((prev) => {
+          const snapshot = product ?? getProduct(slug);
           const found = prev.find((l) => l.slug === slug);
-          if (found) return prev.map((l) => (l.slug === slug ? { ...l, qty: l.qty + qty } : l));
-          return [...prev, { slug, qty }];
+          if (found)
+            return prev.map((l) =>
+              l.slug === slug ? { ...l, qty: l.qty + qty, product: snapshot ?? l.product } : l,
+            );
+          return [...prev, { slug, qty, product: snapshot }];
         }),
       setQty: (slug, qty) =>
         setLines((prev) =>

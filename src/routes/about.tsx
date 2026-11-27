@@ -1,5 +1,9 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
 import { SiteLayout } from "@/components/layout/SiteLayout";
+import { ArrowChip, ctaAccent } from "@/components/Cta";
+import benchImage from "@/assets/hero-3.jpg";
+import boardImage from "@/assets/p/robotics-kit.jpg";
+import toolkitImage from "@/assets/p/repair-toolkit.jpg";
 
 export const Route = createFileRoute("/about")({
   head: () => ({
@@ -20,72 +24,107 @@ export const Route = createFileRoute("/about")({
   component: AboutPage,
 });
 
-const stats = [
-  { value: "50+", label: "Products in stock" },
-  { value: "5", label: "Focused categories" },
-  { value: "24h", label: "Dispatch from Colombo" },
-  { value: "100%", label: "Genuine warranty" },
+const principles = [
+  {
+    title: "Genuine stock",
+    copy: "Every item on the site is on our shelves in Colombo, at the price you see, in rupees.",
+  },
+  {
+    title: "Advice before you buy",
+    copy: "If a part is wrong for your project, our engineers will say so and suggest what will work.",
+  },
+  {
+    title: "Three ways to buy",
+    copy: "Order online for island-wide delivery, call to order by phone, or walk in to the store.",
+  },
 ];
 
 function AboutPage() {
   return (
     <SiteLayout>
-      {/* iOS Frosted Glass Banner */}
-      <div className="relative overflow-hidden border-b border-white/60 bg-gradient-to-b from-blue-50/40 via-white/50 to-white/70 py-8 sm:py-12 backdrop-blur-xl lg:py-16">
-        <div className="container-page">
-          <span className="inline-block rounded-full border border-white/80 bg-white/75 px-3.5 py-1 text-xs font-extrabold uppercase tracking-[0.2em] text-primary shadow-xs backdrop-blur-md">
-            Our Story & Heritage
-          </span>
-          <h1 className="mt-2.5 font-display text-2xl sm:text-4xl lg:text-5xl font-extrabold tracking-tight text-foreground">
-            Electronics Specialists Who Build & Support
+      <section className="px-4 pt-10 sm:px-6 sm:pt-14">
+        <div className="mx-auto max-w-[105rem]">
+          <h1 className="animate-rise max-w-[14ch] text-[clamp(2.75rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-foreground">
+            We started at a repair bench.
           </h1>
-          <p className="mt-2.5 max-w-2xl text-xs sm:text-sm leading-relaxed text-muted-foreground">
-            LASERTRONICS PVT LTD started at a repair bench in Colombo. Today we supply components,
-            accessories and tooling to makers, universities, service centres and businesses across Sri Lanka.
+          <p
+            className="animate-rise mt-8 max-w-[46ch] text-lg leading-relaxed text-muted-foreground sm:text-xl"
+            style={{ animationDelay: "120ms" }}
+          >
+            Today Lasertronics supplies components, accessories and tools to makers, universities, service centres and
+            businesses across Sri Lanka.
           </p>
         </div>
-      </div>
+      </section>
 
-      <div className="container-page py-8 sm:py-12 lg:py-16">
-        {/* iOS Frosted Stats Widgets */}
-        <div className="grid gap-3 sm:gap-4 grid-cols-2 lg:grid-cols-4">
-          {stats.map((s) => (
-            <div
-              key={s.label}
-              className="glass-card rounded-2xl sm:rounded-3xl border border-white/80 bg-white/75 p-4 sm:p-6 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,0.95)] backdrop-blur-xl"
-            >
-              <p className="font-display text-2xl sm:text-3xl font-extrabold text-primary">{s.value}</p>
-              <p className="mt-1 text-[11px] sm:text-xs font-medium text-muted-foreground">{s.label}</p>
-            </div>
-          ))}
+      <section className="px-3 pt-20 sm:px-6 sm:pt-28">
+        <div className="animate-rise mx-auto max-w-[105rem]" style={{ animationDelay: "240ms" }}>
+          <div className="rounded-[2.5rem] bg-foreground/[0.035] p-2 ring-1 ring-foreground/[0.05] sm:p-2.5">
+            <img
+              src={benchImage}
+              alt="Electronics repair bench with soldering station, power supply and hand tools"
+              width={1600}
+              height={900}
+              className="aspect-[4/3] w-full rounded-[calc(2.5rem-0.5rem)] object-cover sm:aspect-[21/9] sm:rounded-[calc(2.5rem-0.625rem)]"
+            />
+          </div>
         </div>
+      </section>
 
-        <div className="mt-8 sm:mt-12 grid gap-5 sm:gap-8 lg:grid-cols-2">
-          <section className="glass-card rounded-2xl sm:rounded-3xl border border-white/80 bg-white/75 p-5 sm:p-7 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
-            <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-foreground">What We Stand For</h2>
-            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              Genuine stock, transparent LKR pricing, and technical support that goes beyond a basic listing.
-              If a part is not suitable for your project, our engineers will advise you before purchase.
+      <section className="px-6 pt-20 sm:pt-28">
+        <div className="mx-auto max-w-6xl">
+          <p className="reveal text-[clamp(2rem,4.4vw,3.5rem)] font-semibold leading-[1.1] tracking-[-0.04em] text-foreground">
+            Students building robots, technicians reworking boards every day, companies rolling out sensor networks.{" "}
+            <span className="text-foreground/35">They all need the right part, today, at a fair price.</span>
+          </p>
+        </div>
+      </section>
+
+      <section className="px-4 pt-20 sm:px-6 sm:pt-28">
+        <div className="mx-auto grid max-w-[105rem] gap-4 lg:grid-cols-12">
+          <div className="reveal relative isolate min-h-[26rem] overflow-hidden rounded-[2rem] bg-[#e6e6e6] lg:col-span-7 lg:min-h-[34rem]">
+            <img
+              src={boardImage}
+              alt="Robotics kit with motors, wheels and a controller board"
+              loading="lazy"
+              className="absolute inset-0 -z-10 size-full object-cover"
+            />
+          </div>
+          <div className="grid gap-4 lg:col-span-5">
+            {principles.map((p) => (
+              <div key={p.title} className="reveal rounded-[2rem] bg-surface p-8 shadow-soft ring-1 ring-foreground/[0.04] sm:p-10">
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">{p.title}</h2>
+                <p className="mt-3 max-w-[38ch] text-[15px] leading-relaxed text-muted-foreground">{p.copy}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="px-4 pt-20 sm:px-6 sm:pt-28">
+        <div className="reveal mx-auto grid max-w-[105rem] items-center gap-12 overflow-hidden rounded-[2.5rem] bg-surface p-8 shadow-soft ring-1 ring-foreground/[0.04] sm:p-14 lg:grid-cols-2">
+          <div>
+            <h2 className="max-w-[14ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground">
+              Visit us in Colombo 11.
+            </h2>
+            <p className="mt-6 text-lg leading-relaxed text-muted-foreground">
+              91 1st Cross St, Colombo 00110.
+              <br />
+              Monday to Saturday, 9 AM to 7 PM.
             </p>
-          </section>
-
-          <section className="glass-card rounded-2xl sm:rounded-3xl border border-white/80 bg-white/75 p-5 sm:p-7 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.06),inset_0_1px_0_0_rgba(255,255,255,0.95)] backdrop-blur-xl">
-            <h2 className="font-display text-lg sm:text-xl font-extrabold tracking-tight text-foreground">Who We Serve</h2>
-            <p className="mt-2.5 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-              Students building robotics projects, service technicians working daily on bench rework, and companies deploying IoT networks across Sri Lanka.
-            </p>
-          </section>
+            <Link to="/contact" className={`${ctaAccent} mt-10`}>
+              Contact us
+              <ArrowChip />
+            </Link>
+          </div>
+          <img
+            src={toolkitImage}
+            alt="Open repair toolkit case with screwdrivers, pliers and testers"
+            loading="lazy"
+            className="aspect-square w-full rounded-[1.75rem] object-cover"
+          />
         </div>
-
-        <div className="mt-8 sm:mt-10">
-          <Link
-            to="/contact"
-            className="apple-btn-primary inline-flex min-h-11 sm:min-h-12 w-full sm:w-auto items-center justify-center rounded-full px-8 text-xs sm:text-sm font-bold shadow-lg text-center"
-          >
-            Get In Touch With Us
-          </Link>
-        </div>
-      </div>
+      </section>
     </SiteLayout>
   );
 }

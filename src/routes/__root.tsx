@@ -22,19 +22,36 @@ import { registerLiveCategories, categories } from "../data/products";
 
 function NotFoundComponent() {
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="max-w-md text-center">
-        <h1 className="text-7xl font-bold text-foreground">404</h1>
-        <h2 className="mt-4 text-xl font-semibold text-foreground">Page not found</h2>
-        <p className="mt-2 text-sm text-muted-foreground">
-          The page you're looking for doesn't exist or has been moved.
+    <div className="flex min-h-[100dvh] items-center bg-background px-6">
+      <div className="mx-auto w-full max-w-2xl text-center">
+        <p className="animate-rise text-[13px] text-muted-foreground">Error 404</p>
+        <h1
+          className="animate-rise mt-6 text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-foreground"
+          style={{ animationDelay: "80ms" }}
+        >
+          This page is not on the shelf.
+        </h1>
+        <p
+          className="animate-rise mx-auto mt-8 max-w-[40ch] text-lg leading-relaxed text-muted-foreground"
+          style={{ animationDelay: "160ms" }}
+        >
+          The link may be old, or the product may have sold out. Try the catalogue instead.
         </p>
-        <div className="mt-6">
+        <div
+          className="animate-rise mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row"
+          style={{ animationDelay: "240ms" }}
+        >
+          <Link
+            to="/shop"
+            className="inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-transform duration-500 active:scale-[0.98]"
+          >
+            Browse all products
+          </Link>
           <Link
             to="/"
-            className="inline-flex items-center justify-center rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+            className="inline-flex h-12 items-center rounded-full px-7 text-[15px] font-medium text-foreground ring-1 ring-foreground/10 transition-colors hover:bg-foreground/[0.04]"
           >
-            Go home
+            Go to home page
           </Link>
         </div>
       </div>
@@ -99,7 +116,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
-      { name: "theme-color", content: "#0A192F" },
+      { name: "theme-color", content: "#F6F7F9" },
       { name: "mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-capable", content: "yes" },
       { name: "apple-mobile-web-app-status-bar-style", content: "black-translucent" },
@@ -113,7 +130,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
         rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap",
+        href: "https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap",
       },
       { rel: "icon", href: "/icon-192.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
@@ -163,7 +180,7 @@ function RootComponent() {
           {/* Required: nested routes render here. Removing <Outlet /> breaks all child routes. */}
           <Outlet />
           <PWAUpdateBanner />
-          <Toaster position="top-right" richColors closeButton />
+          <Toaster position="bottom-right" richColors closeButton mobileOffset={{ bottom: 96 }} />
         </CartProvider>
       </PWAProvider>
     </QueryClientProvider>

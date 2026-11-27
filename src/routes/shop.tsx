@@ -1,47 +1,36 @@
 import { useEffect, useMemo, useState } from "react";
-import { createFileRoute, useNavigate } from "@tanstack/react-router";
-import {
-  ChevronLeft,
-  ChevronRight,
-  Search,
-  SlidersHorizontal,
-  X,
-  Check,
-  Star,
-  RotateCcw,
-  Tag,
-  ShieldCheck,
-  Package,
-} from "lucide-react";
+import { createFileRoute } from "@tanstack/react-router";
+import { ArrowUpDown, ChevronLeft, ChevronRight, Search, Wallet, X } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
+import { MenuSelect, SegmentedControl } from "@/components/shop/FilterControls";
+import { ctaSecondary } from "@/components/Cta";
 import {
-  categories,
   products as defaultFallbackProducts,
   registerLiveProducts,
   registerLiveCategories,
   useStoreCategories,
-  formatLKR,
 } from "@/data/products";
 import { fetchAllProductsFn, fetchAllCategoriesFn } from "@/lib/server-products";
+import { displayCategoryName, featuredOrder } from "@/lib/format";
+
+type Sort = "featured" | "price-asc" | "price-desc";
 
 type ShopSearch = {
-  q?: string;
-  category?: string;
-  sort?: "featured" | "price-asc" | "price-desc" | "rating";
-  priceRange?: string;
-  minRating?: number;
+  q?: string | undefined;
+  category?: string | undefined;
+  sort?: Sort | undefined;
+  priceRange?: string | undefined;
 };
+
+const SORTS: Sort[] = ["featured", "price-asc", "price-desc"];
 
 export const Route = createFileRoute("/shop")({
   validateSearch: (search: Record<string, unknown>): ShopSearch => ({
-    q: typeof search.q === "string" ? search.q : undefined,
-    category: typeof search.category === "string" ? search.category : undefined,
-    sort: ["featured", "price-asc", "price-desc", "rating"].includes(search.sort as string)
-      ? (search.sort as ShopSearch["sort"])
-      : undefined,
-    priceRange: typeof search.priceRange === "string" ? search.priceRange : undefined,
-    minRating: typeof search.minRating === "number" ? search.minRating : undefined,
+    q: typeof search["q"] === "string" ? search["q"] : undefined,
+    category: typeof search["category"] === "string" ? search["category"] : undefined,
+    sort: SORTS.includes(search["sort"] as Sort) ? (search["sort"] as Sort) : undefined,
+    priceRange: typeof search["priceRange"] === "string" ? search["priceRange"] : undefined,
   }),
   loader: async () => {
     try {
@@ -79,21 +68,31 @@ export const Route = createFileRoute("/shop")({
   component: ShopPage,
 });
 
-type Sort = "featured" | "price-asc" | "price-desc" | "rating";
 const PAGE_SIZE = 32;
 
 const PRICE_BUCKETS = [
-  { id: "all", label: "All Prices", min: 0, max: Infinity },
+  { id: "all", label: "Any price", min: 0, max: Infinity },
   { id: "under-1k", label: "Under LKR 1,000", min: 0, max: 1000 },
-  { id: "1k-5k", label: "LKR 1,000 - 5,000", min: 1000, max: 5000 },
-  { id: "5k-15k", label: "LKR 5,000 - 15,000", min: 5000, max: 15000 },
+  { id: "1k-5k", label: "LKR 1,000 to 5,000", min: 1000, max: 5000 },
+  { id: "5k-15k", label: "LKR 5,000 to 15,000", min: 5000, max: 15000 },
   { id: "over-15k", label: "Over LKR 15,000", min: 15000, max: Infinity },
 ];
 
+const DEFAULT_BUCKET = PRICE_BUCKETS[0]!;
+
+const fmt = (n: number) => n.toLocaleString("en-LK");
+
+const wrap = "mx-auto max-w-[105rem] px-4 sm:px-6";
+
+const roundButton =
+  "grid size-12 shrink-0 place-items-center rounded-full bg-surface text-foreground shadow-soft ring-1 ring-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-35";
+
+
 function ShopPage() {
   const { liveProducts } = Route.useLoaderData();
+  // Loaders only run on the server for a direct visit; register in the browser too, once per mount.
+  useState(() => liveProducts && registerLiveProducts(liveProducts));
   const searchParams = Route.useSearch();
-  const navigate = useNavigate();
   const categories = useStoreCategories();
 
   const allProducts = useMemo(() => {
@@ -106,10 +105,7 @@ function ShopPage() {
   const [activeCategory, setActiveCategory] = useState<string>(searchParams.category || "all");
   const [sort, setSort] = useState<Sort>(searchParams.sort || "featured");
   const [priceBucket, setPriceBucket] = useState<string>(searchParams.priceRange || "all");
-  const [minRating, setMinRating] = useState<number>(searchParams.minRating || 0);
-  const [inStockOnly, setInStockOnly] = useState(true);
   const [page, setPage] = useState(1);
-  const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
 
   // Sync state if URL search query changes (e.g. from Header search bar)
   useEffect(() => {
@@ -132,27 +128,22 @@ function ShopPage() {
     return counts;
   }, [allProducts, categories]);
 
+  // Hide empty categories from the facet list, unless one is the active selection
+  const facetCategories = useMemo(
+    () => categories.filter((c) => (categoryCounts[c.slug] ?? 0) > 0 || c.slug === activeCategory),
+    [categories, categoryCounts, activeCategory]
+  );
+
   const activeBucket = useMemo(
-    () => PRICE_BUCKETS.find((b) => b.id === priceBucket) || PRICE_BUCKETS[0],
+    () => PRICE_BUCKETS.find((b) => b.id === priceBucket) ?? DEFAULT_BUCKET,
     [priceBucket]
   );
 
-  const filtered = useMemo(() => {
+  // Products matching category + search query (before the price filter)
+  const baseList = useMemo(() => {
     const q = query.trim().toLowerCase();
-    let list = allProducts.filter((p) => {
-      // Category filter
+    return allProducts.filter((p) => {
       if (activeCategory !== "all" && p.category !== activeCategory) return false;
-
-      // In stock filter
-      if (inStockOnly && (p.stock || 0) <= 0) return false;
-
-      // Price bucket filter
-      if (p.price < activeBucket.min || p.price > activeBucket.max) return false;
-
-      // Rating filter
-      if (minRating > 0 && p.rating < minRating) return false;
-
-      // Search query
       if (!q) return true;
       return (
         p.name.toLowerCase().includes(q) ||
@@ -160,13 +151,23 @@ function ShopPage() {
         p.specs.some((s) => s.value.toLowerCase().includes(q))
       );
     });
+  }, [allProducts, query, activeCategory]);
 
+  const priceCounts = useMemo(() => {
+    const counts: Record<string, number> = {};
+    for (const b of PRICE_BUCKETS) {
+      counts[b.id] = baseList.filter((p) => p.price >= b.min && p.price <= b.max).length;
+    }
+    return counts;
+  }, [baseList]);
+
+  const filtered = useMemo(() => {
+    let list = baseList.filter((p) => p.price >= activeBucket.min && p.price <= activeBucket.max);
+    if (sort === "featured") list = featuredOrder(list);
     if (sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
     if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
-    if (sort === "rating") list = [...list].sort((a, b) => b.rating - a.rating);
-
     return list;
-  }, [allProducts, query, activeCategory, sort, activeBucket, minRating, inStockOnly]);
+  }, [baseList, activeBucket, sort]);
 
   const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
   const currentPage = Math.min(page, totalPages);
@@ -181,6 +182,11 @@ function ShopPage() {
     setPage(1);
   };
 
+  const handlePriceChange = (bucketId: string) => {
+    setPriceBucket(bucketId);
+    setPage(1);
+  };
+
   const handleQueryChange = (val: string) => {
     setQuery(val);
     setPage(1);
@@ -190,524 +196,226 @@ function ShopPage() {
     setQuery("");
     setActiveCategory("all");
     setPriceBucket("all");
-    setMinRating(0);
     setSort("featured");
-    setInStockOnly(true);
     setPage(1);
   };
 
-  const hasActiveFilters =
-    query.trim() !== "" ||
-    activeCategory !== "all" ||
-    priceBucket !== "all" ||
-    minRating > 0 ||
-    !inStockOnly ||
-    sort !== "featured";
+  const goToPage = (n: number) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const activeCategoryName = displayCategoryName(categories.find((c) => c.slug === activeCategory)?.name);
+  const activeFilterCount =
+    (activeCategory !== "all" ? 1 : 0) + (priceBucket !== "all" ? 1 : 0) + (query.trim() !== "" ? 1 : 0);
+  const hasActiveFilters = activeFilterCount > 0 || sort !== "featured";
+  const headerCount = activeCategory === "all" ? allProducts.length : (categoryCounts[activeCategory] ?? 0);
 
   return (
     <SiteLayout>
-      {/* Breadcrumb & Catalog Banner */}
-      <div className="relative border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-        <div className="container-page py-6 lg:py-8">
-          <div className="flex flex-wrap items-center justify-between gap-4">
-            <div>
-              <span className="text-[11px] font-extrabold uppercase tracking-widest text-primary">
-                Lasertronics Hardware Catalog
-              </span>
-              <h1 className="mt-1 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
-                {activeCategory === "all"
-                  ? "All Products & Components"
-                  : categories.find((c) => c.slug === activeCategory)?.name || "Catalog"}
-              </h1>
-              <p className="mt-1 text-xs sm:text-sm text-muted-foreground">
-                Showing {filtered.length} products backed by live InTouch ERP inventory.
-              </p>
-            </div>
+      {/* Page header */}
+      <header className={`${wrap} pt-10 sm:pt-14`}>
+        <h1 className="animate-rise text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
+          {activeCategory === "all" ? "All products." : activeCategoryName || "Catalogue"}
+        </h1>
+        <p
+          className="animate-rise mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground"
+          style={{ animationDelay: "80ms" }}
+        >
+          <span className="font-medium tabular text-foreground">{fmt(headerCount)}</span> items in stock, priced in
+          rupees and updated from our store inventory.
+        </p>
 
-            {/* Quick search input */}
-            <div className="w-full sm:w-80 lg:w-96">
-              <label className="relative block">
+      </header>
+
+      <div className={`${wrap} pt-8 sm:pt-10`}>
+        {/* Control bar: search, price, sort, then categories. Sticks under the nav while browsing. */}
+        <div className="sticky top-[4.75rem] z-30 animate-rise sm:top-[5.75rem]" style={{ animationDelay: "160ms" }}>
+          <div className="rounded-[2rem] bg-surface/85 p-2 shadow-soft ring-1 ring-foreground/[0.05] backdrop-blur-xl backdrop-saturate-150">
+            <div className="flex flex-col gap-2 md:flex-row">
+              <div className="relative flex-1">
+                <label htmlFor="shop-search" className="sr-only">
+                  Search this catalogue
+                </label>
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  className="pointer-events-none absolute left-5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.75}
                   aria-hidden
                 />
                 <input
+                  id="shop-search"
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
-                  placeholder="Filter by part number, IC or tool..."
-                  className="w-full rounded-xl border border-slate-200 bg-slate-50/80 pl-10 pr-4 py-2.5 text-xs sm:text-sm text-foreground placeholder:text-muted-foreground outline-none transition-all focus:border-primary focus:bg-white focus:ring-2 focus:ring-primary/10"
+                  placeholder="Search by part number, IC or tool"
+                  className="h-12 w-full rounded-full bg-foreground/[0.04] pl-12 pr-12 text-[15px] text-foreground outline-none transition-[background-color,box-shadow] duration-500 placeholder:text-muted-foreground/80 hover:bg-foreground/[0.06] focus:bg-surface focus:ring-2 focus:ring-ring/40 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => handleQueryChange("")}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground p-1"
+                    aria-label="Clear search"
+                    className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-foreground/[0.06] text-foreground transition-colors hover:bg-foreground/10"
                   >
-                    <X className="size-3.5" />
+                    <X className="size-4" strokeWidth={1.75} />
                   </button>
                 )}
-              </label>
+              </div>
+              <div className="flex gap-2">
+                <MenuSelect
+                  label="Price"
+                  icon={<Wallet className="size-4" strokeWidth={1.75} />}
+                  value={priceBucket}
+                  defaultValue="all"
+                  onChange={handlePriceChange}
+                  options={PRICE_BUCKETS.map((b) => ({
+                    value: b.id,
+                    label: b.label,
+                    meta: b.id === "all" ? undefined : fmt(priceCounts[b.id] ?? 0),
+                  }))}
+                />
+                <MenuSelect
+                  label="Sort"
+                  icon={<ArrowUpDown className="size-4" strokeWidth={1.75} />}
+                  value={sort}
+                  defaultValue="featured"
+                  onChange={(v) => {
+                    setSort(v as Sort);
+                    setPage(1);
+                  }}
+                  options={[
+                    { value: "featured", label: "Featured" },
+                    { value: "price-asc", label: "Price, low to high" },
+                    { value: "price-desc", label: "Price, high to low" },
+                  ]}
+                />
+              </div>
+            </div>
+            <div className="mt-2">
+              <SegmentedControl
+                label="Category"
+                value={activeCategory}
+                onChange={handleCategoryChange}
+                items={[
+                  { value: "all", label: "All", count: categoryCounts["all"] ?? 0 },
+                  ...facetCategories.map((c) => ({
+                    value: c.slug,
+                    label: displayCategoryName(c.name),
+                    count: categoryCounts[c.slug] ?? 0,
+                  })),
+                ]}
+              />
             </div>
           </div>
         </div>
-      </div>
 
-      <div className="container-page py-6 sm:py-8 lg:py-10">
-        <div className="flex flex-col lg:flex-row items-start gap-8">
-          {/* ========================================================= */}
-          {/* DESKTOP LEFT FILTER SIDEBAR (hidden lg:block)            */}
-          {/* ========================================================= */}
-          <aside className="hidden lg:block w-64 xl:w-72 shrink-0 sticky top-28 space-y-6">
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs">
-              <div className="flex items-center justify-between border-b border-slate-100 pb-3">
-                <div className="flex items-center gap-2">
-                  <SlidersHorizontal className="size-4 text-primary" />
-                  <h3 className="font-display text-sm font-bold text-foreground">Filters</h3>
-                </div>
-                {hasActiveFilters && (
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="flex items-center gap-1 text-[11px] font-bold text-primary hover:underline cursor-pointer"
-                  >
-                    <RotateCcw className="size-3" /> Reset
-                  </button>
-                )}
+        {/* Result line */}
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2">
+          <p className="text-[15px] text-muted-foreground">
+            Showing <span className="font-medium tabular text-foreground">{fmt(paginatedResults.length)}</span> of{" "}
+            <span className="font-medium tabular text-foreground">{fmt(filtered.length)}</span>
+          </p>
+          {hasActiveFilters && (
+            <button
+              type="button"
+              onClick={resetAllFilters}
+              className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-medium text-foreground transition-colors hover:bg-foreground/[0.05]"
+            >
+              <X className="size-3.5" strokeWidth={2} aria-hidden />
+              Clear filters
+            </button>
+          )}
+        </div>
+
+        {/* Product grid */}
+        {paginatedResults.length > 0 ? (
+          <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+            {paginatedResults.map((p) => (
+              <div key={p.slug} className="reveal">
+                <ProductCard product={p} showCategory={activeCategory === "all"} />
               </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-[2rem] bg-surface px-8 py-24 text-center shadow-soft ring-1 ring-foreground/[0.04] sm:py-32">
+            <h2 className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-tight tracking-[-0.04em] text-foreground">
+              Nothing matches that.
+            </h2>
+            <p className="mx-auto mt-5 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
+              Try a shorter search term, a part number or a different category.
+            </p>
+            <button type="button" onClick={resetAllFilters} className={`${ctaSecondary} mt-10`}>
+              Clear filters
+            </button>
+          </div>
+        )}
 
-              {/* Department / Categories facet */}
-              <div className="pt-4 border-b border-slate-100 pb-4">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                  Department
-                </h4>
-                <div className="space-y-1">
+        {/* Pagination */}
+        {totalPages > 1 && (
+          <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-3 sm:mt-14">
+            <button
+              type="button"
+              disabled={currentPage <= 1}
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              aria-label="Previous page"
+              className={roundButton}
+            >
+              <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
+            </button>
+
+            <p className="px-4 text-[15px] text-muted-foreground sm:hidden">
+              Page <span className="font-medium tabular text-foreground">{currentPage}</span> of{" "}
+              <span className="tabular">{fmt(totalPages)}</span>
+            </p>
+
+            <div className="hidden items-center gap-1.5 px-2 sm:flex">
+              {[...Array(totalPages)].map((_, i) => {
+                const pNum = i + 1;
+                if (
+                  totalPages > 6 &&
+                  pNum !== 1 &&
+                  pNum !== totalPages &&
+                  Math.abs(pNum - currentPage) > 1
+                ) {
+                  if (pNum === 2 || pNum === totalPages - 1) {
+                    return (
+                      <span key={pNum} className="px-1.5 text-[15px] text-muted-foreground" aria-hidden>
+                        ...
+                      </span>
+                    );
+                  }
+                  return null;
+                }
+                const isCurrent = pNum === currentPage;
+                return (
                   <button
+                    key={pNum}
                     type="button"
-                    onClick={() => handleCategoryChange("all")}
-                    className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-left ${
-                      activeCategory === "all"
-                        ? "bg-primary text-white font-bold"
-                        : "text-slate-700 hover:bg-slate-100"
+                    onClick={() => goToPage(pNum)}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${
+                      isCurrent
+                        ? "bg-foreground text-background shadow-soft"
+                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
                     }`}
                   >
-                    <span>All Categories</span>
-                    <span
-                      className={`text-[10px] px-1.5 py-0.5 rounded-full ${
-                        activeCategory === "all" ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-                      }`}
-                    >
-                      {categoryCounts.all ?? 0}
-                    </span>
+                    {fmt(pNum)}
                   </button>
-
-                  {categories.map((c) => {
-                    const isSelected = activeCategory === c.slug;
-                    return (
-                      <button
-                        key={c.slug}
-                        type="button"
-                        onClick={() => handleCategoryChange(c.slug)}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-semibold transition-colors cursor-pointer text-left ${
-                          isSelected
-                            ? "bg-primary text-white font-bold"
-                            : "text-slate-700 hover:bg-slate-100"
-                        }`}
-                      >
-                        <span className="truncate pr-2">{c.name}</span>
-                        <span
-                          className={`text-[10px] px-1.5 py-0.5 rounded-full shrink-0 ${
-                            isSelected ? "bg-white/20 text-white" : "bg-slate-100 text-slate-500"
-                          }`}
-                        >
-                          {categoryCounts[c.slug] ?? 0}
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Price range facet */}
-              <div className="pt-4 border-b border-slate-100 pb-4">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                  Price Range
-                </h4>
-                <div className="space-y-1">
-                  {PRICE_BUCKETS.map((bucket) => {
-                    const isSelected = priceBucket === bucket.id;
-                    return (
-                      <label
-                        key={bucket.id}
-                        className="flex items-center gap-2.5 px-2 py-1 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer"
-                      >
-                        <input
-                          type="radio"
-                          name="desktop-price"
-                          checked={isSelected}
-                          onChange={() => {
-                            setPriceBucket(bucket.id);
-                            setPage(1);
-                          }}
-                          className="size-3.5 text-primary accent-primary focus:ring-primary"
-                        />
-                        <span className={isSelected ? "font-bold text-foreground" : ""}>
-                          {bucket.label}
-                        </span>
-                      </label>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Customer Rating facet */}
-              <div className="pt-4 border-b border-slate-100 pb-4">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                  Customer Rating
-                </h4>
-                <div className="space-y-1">
-                  {[4, 3, 0].map((star) => {
-                    const isSelected = minRating === star;
-                    return (
-                      <button
-                        key={star}
-                        type="button"
-                        onClick={() => {
-                          setMinRating(star);
-                          setPage(1);
-                        }}
-                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors cursor-pointer text-left ${
-                          isSelected ? "bg-slate-100 font-bold text-foreground" : "text-slate-700 hover:bg-slate-50"
-                        }`}
-                      >
-                        <div className="flex items-center gap-1.5">
-                          {star > 0 ? (
-                            <>
-                              <div className="flex items-center">
-                                {[...Array(5)].map((_, i) => (
-                                  <Star
-                                    key={i}
-                                    className={`size-3 ${
-                                      i < star
-                                        ? "fill-amber-400 text-amber-400"
-                                        : "fill-slate-200 text-slate-200"
-                                    }`}
-                                  />
-                                ))}
-                              </div>
-                              <span className="text-xs">& Up</span>
-                            </>
-                          ) : (
-                            <span className="text-xs">Any Rating</span>
-                          )}
-                        </div>
-                        {isSelected && <Check className="size-3.5 text-primary" />}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {/* Availability facet */}
-              <div className="pt-4">
-                <h4 className="text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-2.5">
-                  Availability
-                </h4>
-                <label className="flex items-center gap-2.5 px-2 py-1 rounded-lg text-xs font-medium text-slate-700 hover:bg-slate-50 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={inStockOnly}
-                    onChange={(e) => {
-                      setInStockOnly(e.target.checked);
-                      setPage(1);
-                    }}
-                    className="size-3.5 rounded text-primary accent-primary focus:ring-primary"
-                  />
-                  <span className="flex items-center gap-1.5">
-                    <span className="size-1.5 rounded-full bg-emerald-500" />
-                    In Stock Items Only
-                  </span>
-                </label>
-              </div>
+                );
+              })}
             </div>
 
-            {/* Trust box */}
-            <div className="rounded-2xl border border-slate-200/80 bg-slate-50/70 p-4 text-xs text-muted-foreground space-y-2">
-              <div className="flex items-center gap-2 font-bold text-foreground">
-                <ShieldCheck className="size-4 text-primary" />
-                <span>Genuine Hardware Guarantee</span>
-              </div>
-              <p className="text-[11px] leading-relaxed">
-                Direct component sourcing, live inventory levels from InTouch ERP, and local technical warranty support in Colombo.
-              </p>
-            </div>
-          </aside>
-
-          {/* ========================================================= */}
-          {/* MAIN CATALOG CONTENT AREA                                 */}
-          {/* ========================================================= */}
-          <main className="flex-1 min-w-0 w-full">
-            {/* Top Toolbar: Search summary, mobile filter trigger, active pills, sort */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-3.5 sm:p-4 shadow-xs">
-              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="flex items-center gap-2 flex-wrap">
-                  {/* Mobile filter button */}
-                  <button
-                    type="button"
-                    onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-                    className="lg:hidden inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-bold text-foreground hover:bg-slate-100"
-                  >
-                    <SlidersHorizontal className="size-3.5 text-primary" />
-                    <span>Filters</span>
-                    {hasActiveFilters && (
-                      <span className="size-2 rounded-full bg-primary" />
-                    )}
-                  </button>
-
-                  <p className="text-xs font-medium text-muted-foreground">
-                    Showing <strong className="text-foreground">{paginatedResults.length}</strong> of{" "}
-                    <strong className="text-foreground">{filtered.length}</strong> products
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 self-end sm:self-auto">
-                  <span className="text-xs font-semibold text-slate-500 hidden sm:inline">Sort by:</span>
-                  <select
-                    value={sort}
-                    onChange={(e) => setSort(e.target.value as Sort)}
-                    aria-label="Sort products"
-                    className="rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2 text-xs font-bold text-foreground outline-none transition-all focus:border-primary focus:bg-white cursor-pointer"
-                  >
-                    <option value="featured">Featured / Best Selling</option>
-                    <option value="price-asc">Price: Low to High</option>
-                    <option value="price-desc">Price: High to Low</option>
-                    <option value="rating">Highest Rated</option>
-                  </select>
-                </div>
-              </div>
-
-              {/* Mobile Filter Drawer (when open on sm/md) */}
-              {mobileFilterOpen && (
-                <div className="lg:hidden mt-4 pt-4 border-t border-slate-100 space-y-4">
-                  <div>
-                    <span className="text-xs font-bold text-foreground mb-1.5 block">Department</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      <button
-                        type="button"
-                        onClick={() => handleCategoryChange("all")}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                          activeCategory === "all" ? "bg-primary text-white" : "bg-slate-100 text-slate-700"
-                        }`}
-                      >
-                        All
-                      </button>
-                      {categories.map((c) => (
-                        <button
-                          key={c.slug}
-                          type="button"
-                          onClick={() => handleCategoryChange(c.slug)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                            activeCategory === c.slug ? "bg-primary text-white" : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {c.name}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  <div>
-                    <span className="text-xs font-bold text-foreground mb-1.5 block">Price</span>
-                    <div className="flex flex-wrap gap-1.5">
-                      {PRICE_BUCKETS.map((b) => (
-                        <button
-                          key={b.id}
-                          type="button"
-                          onClick={() => setPriceBucket(b.id)}
-                          className={`px-3 py-1.5 rounded-lg text-xs font-semibold cursor-pointer ${
-                            priceBucket === b.id ? "bg-primary text-white" : "bg-slate-100 text-slate-700"
-                          }`}
-                        >
-                          {b.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {hasActiveFilters && (
-                    <button
-                      type="button"
-                      onClick={resetAllFilters}
-                      className="text-xs font-bold text-primary hover:underline cursor-pointer"
-                    >
-                      Reset all filters
-                    </button>
-                  )}
-                </div>
-              )}
-
-              {/* Active Filter Chips / Badges */}
-              {hasActiveFilters && (
-                <div className="mt-3 pt-3 border-t border-slate-100 flex flex-wrap items-center gap-1.5">
-                  <span className="text-[11px] font-bold text-slate-400 mr-1">Active:</span>
-
-                  {activeCategory !== "all" && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/60 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                      Category: {categories.find((c) => c.slug === activeCategory)?.name}
-                      <button
-                        type="button"
-                        onClick={() => handleCategoryChange("all")}
-                        className="hover:text-red-500 cursor-pointer"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  )}
-
-                  {priceBucket !== "all" && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-blue-50 border border-blue-200/60 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                      Price: {activeBucket.label}
-                      <button
-                        type="button"
-                        onClick={() => setPriceBucket("all")}
-                        className="hover:text-red-500 cursor-pointer"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  )}
-
-                  {minRating > 0 && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-amber-50 border border-amber-200/60 px-2 py-0.5 text-[11px] font-semibold text-amber-900">
-                      Rating: {minRating}★ & Up
-                      <button
-                        type="button"
-                        onClick={() => setMinRating(0)}
-                        className="hover:text-red-500 cursor-pointer"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  )}
-
-                  {query && (
-                    <span className="inline-flex items-center gap-1 rounded-md bg-slate-100 border border-slate-200 px-2 py-0.5 text-[11px] font-semibold text-slate-800">
-                      Search: "{query}"
-                      <button
-                        type="button"
-                        onClick={() => handleQueryChange("")}
-                        className="hover:text-red-500 cursor-pointer"
-                      >
-                        <X className="size-3" />
-                      </button>
-                    </span>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={resetAllFilters}
-                    className="text-[11px] font-bold text-slate-500 hover:text-primary ml-1 cursor-pointer"
-                  >
-                    Clear All
-                  </button>
-                </div>
-              )}
-            </div>
-
-            {/* Desktop Product Grid (3 cols on lg, 4 cols on xl) */}
-            {paginatedResults.length > 0 ? (
-              <div className="mt-6 grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4 gap-3.5 sm:gap-4 lg:gap-5">
-                {paginatedResults.map((p) => (
-                  <ProductCard key={p.slug} product={p} />
-                ))}
-              </div>
-            ) : (
-              <div className="mt-8 rounded-2xl border border-slate-200 bg-white p-12 text-center">
-                <Package className="size-12 text-slate-300 mx-auto mb-3" />
-                <h3 className="font-display text-base font-bold text-foreground">
-                  No matching products found
-                </h3>
-                <p className="mt-1 text-xs text-muted-foreground max-w-sm mx-auto">
-                  Try adjusting your search query, selecting another category, or clearing active filters.
-                </p>
-                <button
-                  type="button"
-                  onClick={resetAllFilters}
-                  className="mt-4 inline-flex items-center gap-2 rounded-xl bg-primary px-5 py-2.5 text-xs font-bold text-white shadow-md hover:bg-primary/90 cursor-pointer"
-                >
-                  <RotateCcw className="size-3.5" /> Reset Filters
-                </button>
-              </div>
-            )}
-
-            {/* Pagination controls */}
-            {totalPages > 1 && (
-              <div className="mt-10 flex items-center justify-between border-t border-slate-200 pt-5">
-                <button
-                  type="button"
-                  disabled={currentPage <= 1}
-                  onClick={() => {
-                    setPage((prev) => Math.max(1, prev - 1));
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-foreground shadow-2xs disabled:opacity-40 disabled:pointer-events-none hover:border-primary hover:text-primary cursor-pointer"
-                >
-                  <ChevronLeft className="size-4" /> Previous
-                </button>
-
-                <div className="flex items-center gap-1">
-                  {[...Array(totalPages)].map((_, i) => {
-                    const pNum = i + 1;
-                    if (
-                      totalPages > 6 &&
-                      pNum !== 1 &&
-                      pNum !== totalPages &&
-                      Math.abs(pNum - currentPage) > 1
-                    ) {
-                      if (pNum === 2 || pNum === totalPages - 1) {
-                        return (
-                          <span key={pNum} className="px-1 text-xs text-slate-400">
-                            ...
-                          </span>
-                        );
-                      }
-                      return null;
-                    }
-                    return (
-                      <button
-                        key={pNum}
-                        type="button"
-                        onClick={() => {
-                          setPage(pNum);
-                          window.scrollTo({ top: 0, behavior: "smooth" });
-                        }}
-                        className={`size-8 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                          pNum === currentPage
-                            ? "bg-primary text-white shadow-xs"
-                            : "text-slate-600 hover:bg-slate-100"
-                        }`}
-                      >
-                        {pNum}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <button
-                  type="button"
-                  disabled={currentPage >= totalPages}
-                  onClick={() => {
-                    setPage((prev) => Math.min(totalPages, prev + 1));
-                    window.scrollTo({ top: 0, behavior: "smooth" });
-                  }}
-                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-foreground shadow-2xs disabled:opacity-40 disabled:pointer-events-none hover:border-primary hover:text-primary cursor-pointer"
-                >
-                  Next <ChevronRight className="size-4" />
-                </button>
-              </div>
-            )}
-          </main>
-        </div>
+            <button
+              type="button"
+              disabled={currentPage >= totalPages}
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              aria-label="Next page"
+              className={roundButton}
+            >
+              <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
+            </button>
+          </nav>
+        )}
       </div>
     </SiteLayout>
   );

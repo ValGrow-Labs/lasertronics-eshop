@@ -1,8 +1,10 @@
 ﻿import { createFileRoute, Link } from "@tanstack/react-router";
-import { Minus, Plus, Trash2, ShoppingBag } from "lucide-react";
+import { Minus, Package, Plus, ShoppingBag } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
+import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
 import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { productSku } from "@/lib/format";
 
 export const Route = createFileRoute("/cart")({
   head: () => ({
@@ -16,152 +18,180 @@ export const Route = createFileRoute("/cart")({
   component: CartPage,
 });
 
+const panelClass = "rounded-[2rem] bg-surface shadow-soft ring-1 ring-foreground/[0.04]";
+
+const stepButton =
+  "grid size-9 place-items-center rounded-full text-foreground transition-[background-color,transform] duration-500 ease-[var(--ease-out-expo)] hover:bg-foreground/[0.05] active:scale-90";
+
+/** ctaAccent at the larger full-width h-14 size. */
+const checkoutButton =
+  "flex h-14 w-full items-center justify-center rounded-full bg-primary px-8 text-[16px] font-medium text-primary-foreground transition-[transform,background-color] duration-500 ease-[var(--ease-out-expo)] hover:bg-primary-dark active:scale-[0.98]";
+
 function CartPage() {
   const { items, subtotal, shipping, total, setQty, remove } = useCart();
+  const itemCount = items.reduce((n, i) => n + i.qty, 0);
+
+  if (items.length === 0) {
+    return (
+      <SiteLayout>
+        <div className="mx-auto max-w-[105rem] px-4 pb-4 pt-10 sm:px-6 sm:pt-14">
+          <div className={`animate-rise mx-auto max-w-3xl px-8 py-24 text-center sm:py-28 ${panelClass}`}>
+            <span className="mx-auto grid size-20 place-items-center rounded-full bg-foreground/[0.04] text-foreground">
+              <ShoppingBag className="size-8" strokeWidth={1.25} aria-hidden />
+            </span>
+            <h1 className="mt-10 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground">
+              Your cart is empty.
+            </h1>
+            <p className="mx-auto mt-6 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
+              Find parts, boards and tools in the shop, then come back here to check out.
+            </p>
+            <Link to="/shop" className={`${ctaPrimary} mt-10`}>
+              Browse the shop
+              <ArrowChip />
+            </Link>
+          </div>
+        </div>
+      </SiteLayout>
+    );
+  }
 
   return (
     <SiteLayout>
-      <div className="container-page py-6 sm:py-10 lg:py-14">
-        <div className="flex items-center justify-between border-b border-white/80 pb-3 sm:pb-4">
-          <h1 className="font-display text-xl sm:text-3xl font-extrabold tracking-tight text-foreground">
-            Shopping Cart
+      <div className="mx-auto max-w-[105rem] px-4 pb-4 pt-10 sm:px-6 sm:pt-14">
+        <div className="animate-rise">
+          <h1 className="text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
+            Your cart.
           </h1>
-          <span className="text-xs font-semibold text-muted-foreground">
-            {items.length} unique item{items.length === 1 ? "" : "s"}
-          </span>
+          <p className="mt-6 text-lg text-muted-foreground">
+            <span className="tabular">{itemCount}</span> item{itemCount === 1 ? "" : "s"}. Delivered anywhere in Sri Lanka.
+          </p>
         </div>
 
-        {items.length === 0 ? (
-          <div className="glass-card mt-8 sm:mt-10 rounded-2xl sm:rounded-3xl border border-white/80 bg-white/70 p-8 sm:p-12 text-center backdrop-blur-xl">
-            <div className="mx-auto grid size-14 sm:size-16 place-items-center rounded-full border border-white/80 bg-white/80 shadow-sm">
-              <ShoppingBag className="size-7 sm:size-8 text-primary" aria-hidden />
-            </div>
-            <h2 className="mt-4 font-display text-base sm:text-lg font-bold text-foreground">Your cart is currently empty</h2>
-            <p className="mt-1 text-xs text-muted-foreground">Browse our electronics collection and find what you need.</p>
-            <Link
-              to="/shop"
-              className="apple-btn-primary mt-6 inline-flex min-h-11 sm:min-h-12 items-center rounded-full px-7 sm:px-8 text-xs font-bold"
-            >
-              Start Shopping
-            </Link>
-          </div>
-        ) : (
-          <div className="mt-6 sm:mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-            <ul className="space-y-3 sm:space-y-3.5">
-              {items.map(({ product, qty }) => (
+        <div className="mt-10 grid items-start gap-6 sm:mt-12 lg:grid-cols-[minmax(0,1fr)_25rem] lg:gap-8">
+          <ul
+            className={`animate-rise px-6 sm:px-10 ${panelClass}`}
+            style={{ animationDelay: "120ms" }}
+            aria-label="Items in your cart"
+          >
+            {items.map(({ product, qty }) => {
+              const sku = productSku(product.specs);
+              return (
                 <li
                   key={product.slug}
-                  className="glass-card group relative grid grid-cols-[4.5rem_minmax(0,1fr)] xs:grid-cols-[5.5rem_minmax(0,1fr)] sm:grid-cols-[6rem_minmax(0,1fr)_auto] gap-3 sm:gap-4 rounded-2xl border border-white/80 bg-white/75 p-3 sm:p-4 shadow-[0_4px_20px_-2px_rgba(12,32,68,0.05)] backdrop-blur-xl transition-all hover:bg-white/88"
+                  className="flex gap-5 border-t border-foreground/[0.06] py-8 first:border-t-0 sm:gap-8"
                 >
-                  <Link to="/product/$slug" params={{ slug: product.slug }} className="shrink-0">
-                    <img
-                      src={product.image}
-                      alt={product.name}
-                      width={800}
-                      height={800}
-                      loading="lazy"
-                      className="aspect-square size-full rounded-xl object-cover ring-1 ring-black/5"
-                    />
+                  <Link
+                    to="/product/$slug"
+                    params={{ slug: product.slug }}
+                    className="grid size-24 shrink-0 place-items-center overflow-hidden rounded-[1.25rem] bg-muted sm:size-28"
+                    tabIndex={-1}
+                    aria-hidden
+                  >
+                    {product.image ? (
+                      <img
+                        src={product.image}
+                        alt=""
+                        width={224}
+                        height={224}
+                        loading="lazy"
+                        className="size-full object-contain p-3 mix-blend-multiply"
+                      />
+                    ) : (
+                      <Package className="size-8 text-muted-foreground/50" strokeWidth={1.25} />
+                    )}
                   </Link>
-                  <div className="min-w-0 flex flex-col justify-between">
-                    <div>
+
+                  <div className="flex min-w-0 flex-1 flex-col gap-5 sm:flex-row sm:items-start sm:justify-between sm:gap-8">
+                    <div className="min-w-0">
                       <Link
                         to="/product/$slug"
                         params={{ slug: product.slug }}
-                        className="line-clamp-2 text-xs sm:text-sm font-bold text-foreground transition-colors hover:text-primary leading-snug"
+                        className="line-clamp-2 text-[17px] font-medium leading-snug tracking-tight text-foreground transition-colors duration-500 hover:text-primary"
                       >
                         {product.name}
                       </Link>
-                      <div className="mt-1 flex items-baseline justify-between sm:justify-start gap-2">
-                        <span className="text-xs sm:text-sm font-semibold text-primary">{formatLKR(product.price)}</span>
-                        <span className="text-[11px] text-muted-foreground font-medium sm:hidden">
-                          Total: <strong className="text-foreground">{formatLKR(product.price * qty)}</strong>
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="mt-2.5 sm:mt-3 flex flex-wrap items-center gap-2 sm:gap-3">
-                      <div className="flex items-center rounded-full border border-white/80 bg-white/70 p-0.5 shadow-xs backdrop-blur-md">
-                        <button
-                          type="button"
-                          aria-label="Decrease quantity"
-                          onClick={() => setQty(product.slug, qty - 1)}
-                          className="grid size-7 sm:size-8 place-items-center rounded-full text-foreground transition-colors hover:bg-white active:scale-90"
-                        >
-                          <Minus className="size-3 sm:size-3.5" aria-hidden />
-                        </button>
-                        <span className="w-6 sm:w-7 text-center text-xs font-bold text-foreground">{qty}</span>
-                        <button
-                          type="button"
-                          aria-label="Increase quantity"
-                          onClick={() => setQty(product.slug, qty + 1)}
-                          className="grid size-7 sm:size-8 place-items-center rounded-full text-foreground transition-colors hover:bg-white active:scale-90"
-                        >
-                          <Plus className="size-3 sm:size-3.5" aria-hidden />
-                        </button>
-                      </div>
-
+                      {sku && <p className="mt-1.5 font-mono text-[12px] text-muted-foreground">{sku}</p>}
+                      <p className="mt-1.5 text-[13px] tabular text-muted-foreground">{formatLKR(product.price)} each</p>
                       <button
                         type="button"
                         onClick={() => remove(product.slug)}
-                        className="inline-flex items-center gap-1 rounded-full px-2 sm:px-2.5 py-1 text-[11px] sm:text-xs font-medium text-muted-foreground transition-colors hover:bg-red-50 hover:text-red-600"
+                        aria-label={`Remove ${product.name} from cart`}
+                        className="mt-4 text-[13px] text-muted-foreground underline-offset-4 transition-colors duration-500 hover:text-foreground hover:underline"
                       >
-                        <Trash2 className="size-3 sm:size-3.5" aria-hidden /> Remove
+                        Remove
                       </button>
                     </div>
-                  </div>
-                  <p className="hidden self-center text-right font-display text-base font-extrabold text-foreground sm:block">
-                    {formatLKR(product.price * qty)}
-                  </p>
-                </li>
-              ))}
-            </ul>
 
-            {/* Apple Floating Glass Summary Panel */}
-            <aside className="h-fit rounded-2xl sm:rounded-3xl border border-white/85 bg-white/80 p-4.5 sm:p-6 shadow-[0_12px_40px_-6px_rgba(10,35,80,0.12),inset_0_1px_0_0_rgba(255,255,255,1)] backdrop-blur-2xl lg:sticky lg:top-28">
-              <h2 className="text-xs font-extrabold uppercase tracking-[0.2em] text-primary">
-                Order Summary
-              </h2>
-              <dl className="mt-4 sm:mt-5 space-y-2.5 sm:space-y-3 text-xs sm:text-sm">
-                <div className="flex justify-between text-muted-foreground">
-                  <dt>Subtotal</dt>
-                  <dd className="font-semibold text-foreground">{formatLKR(subtotal)}</dd>
-                </div>
-                <div className="flex justify-between text-muted-foreground">
-                  <dt>Island-Wide Delivery</dt>
-                  <dd className="font-semibold text-foreground">
-                    {shipping === 0 ? (
-                      <span className="font-bold text-emerald-600">FREE</span>
-                    ) : (
-                      formatLKR(shipping)
-                    )}
-                  </dd>
-                </div>
-                <div className="flex justify-between border-t border-slate-200/60 pt-3 text-sm sm:text-base">
-                  <dt className="font-bold text-foreground">Total</dt>
-                  <dd className="font-display font-extrabold text-foreground">{formatLKR(total)}</dd>
-                </div>
-              </dl>
-              {subtotal < FREE_SHIPPING_THRESHOLD && (
-                <div className="mt-3.5 sm:mt-4 rounded-xl border border-blue-200/50 bg-blue-50/70 p-2.5 sm:p-3 text-xs text-blue-900 backdrop-blur-sm">
-                  Add <strong>{formatLKR(FREE_SHIPPING_THRESHOLD - subtotal)}</strong> more for FREE delivery.
-                </div>
-              )}
-              <Link
-                to="/checkout"
-                className="apple-btn-primary mt-5 sm:mt-6 flex min-h-11 sm:min-h-12 w-full items-center justify-center rounded-full text-xs sm:text-sm font-bold shadow-lg text-center"
-              >
-                Proceed to Checkout
-              </Link>
-              <Link
-                to="/shop"
-                className="apple-btn-glass mt-2.5 flex min-h-10 sm:min-h-11 w-full items-center justify-center rounded-full text-xs font-bold text-foreground text-center"
-              >
-                Continue Shopping
-              </Link>
-            </aside>
-          </div>
-        )}
+                    <div className="flex items-center justify-between gap-6 sm:flex-col sm:items-end sm:gap-4">
+                      <p className="whitespace-nowrap text-lg font-semibold tabular tracking-tight text-foreground sm:order-last">
+                        {formatLKR(product.price * qty)}
+                      </p>
+                      <div className="flex h-11 items-center rounded-full bg-surface p-1 ring-1 ring-foreground/10">
+                        <button
+                          type="button"
+                          aria-label={`Decrease quantity of ${product.name}`}
+                          onClick={() => setQty(product.slug, qty - 1)}
+                          className={stepButton}
+                        >
+                          <Minus className="size-3.5" strokeWidth={1.75} aria-hidden />
+                        </button>
+                        <span className="w-8 text-center text-[15px] font-semibold tabular text-foreground" aria-label="Quantity">
+                          {qty}
+                        </span>
+                        <button
+                          type="button"
+                          aria-label={`Increase quantity of ${product.name}`}
+                          onClick={() => setQty(product.slug, qty + 1)}
+                          className={stepButton}
+                        >
+                          <Plus className="size-3.5" strokeWidth={1.75} aria-hidden />
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+
+          <aside
+            className={`animate-rise p-8 sm:p-10 lg:sticky lg:top-28 ${panelClass}`}
+            style={{ animationDelay: "200ms" }}
+          >
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Summary</h2>
+            <dl className="mt-8 space-y-4 text-[15px]">
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Subtotal</dt>
+                <dd className="tabular text-foreground">{formatLKR(subtotal)}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-muted-foreground">Delivery</dt>
+                <dd className="tabular text-foreground">
+                  {shipping === 0 ? <span className="text-success">Free</span> : formatLKR(shipping)}
+                </dd>
+              </div>
+              <div className="flex items-baseline justify-between gap-4 border-t border-foreground/[0.06] pt-6">
+                <dt className="text-lg font-medium text-foreground">Total</dt>
+                <dd className="text-2xl font-semibold tabular tracking-tight text-foreground">{formatLKR(total)}</dd>
+              </div>
+            </dl>
+            {subtotal < FREE_SHIPPING_THRESHOLD && (
+              <p className="mt-6 rounded-2xl bg-foreground/[0.03] px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
+                Add <span className="font-medium tabular text-foreground">{formatLKR(FREE_SHIPPING_THRESHOLD - subtotal)}</span>{" "}
+                more for free delivery.
+              </p>
+            )}
+            <Link to="/checkout" className={`${checkoutButton} mt-8`}>
+              Checkout
+            </Link>
+            <Link
+              to="/shop"
+              className="mt-5 block text-center text-[15px] text-muted-foreground transition-colors duration-500 hover:text-foreground"
+            >
+              Continue shopping
+            </Link>
+          </aside>
+        </div>
       </div>
     </SiteLayout>
   );

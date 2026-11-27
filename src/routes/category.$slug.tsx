@@ -1,9 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
+import { ArrowChip, ctaPrimary, ctaSecondary } from "@/components/Cta";
 import {
-  categories,
   getCategory,
   productsByCategory,
   registerLiveProducts,
@@ -11,6 +11,7 @@ import {
   useStoreCategories,
 } from "@/data/products";
 import { fetchCategoryProductsFn, fetchAllCategoriesFn } from "@/lib/server-products";
+import { displayCategoryName, featuredOrder } from "@/lib/format";
 
 export const Route = createFileRoute("/category/$slug")({
   loader: async ({ params }) => {
@@ -57,12 +58,32 @@ export const Route = createFileRoute("/category/$slug")({
 
 import { useMemo, useState } from "react";
 
-const PAGE_SIZE = 30;
+const PAGE_SIZE = 32;
+
+type Sort = "featured" | "price-asc" | "price-desc";
+
+const fmt = (n: number) => n.toLocaleString("en-LK");
+
+const wrap = "mx-auto max-w-[105rem] px-4 sm:px-6";
+
+const roundButton =
+  "grid size-12 shrink-0 place-items-center rounded-full bg-surface text-foreground shadow-soft ring-1 ring-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-35";
+
+/** Spans for the "Other categories" grid (6 columns on desktop) so no row is left with a hole. */
+function tileSpan(index: number, total: number): string {
+  const lastOdd = total % 2 === 1 && index === total - 1 ? "sm:col-span-2 lg:col-span-2" : "";
+  const rest = total % 3;
+  if (total === 1) return "sm:col-span-2 lg:col-span-6";
+  if (rest === 2 && index < 2) return "lg:col-span-3";
+  if (rest === 1 && index < 4) return "lg:col-span-3";
+  return lastOdd || "lg:col-span-2";
+}
 
 function CategoryPage() {
   const { category, liveProducts } = Route.useLoaderData();
+  useState(() => liveProducts && registerLiveProducts(liveProducts));
   const categories = useStoreCategories();
-  const [sort, setSort] = useState<"featured" | "price-asc" | "price-desc" | "rating">("featured");
+  const [sort, setSort] = useState<Sort>("featured");
   const [page, setPage] = useState<number>(1);
 
   const allCategoryProducts = useMemo(() => {
@@ -74,10 +95,9 @@ function CategoryPage() {
   }, [liveProducts, category.slug]);
 
   const sortedProducts = useMemo(() => {
-    let list = [...allCategoryProducts];
+    let list = sort === "featured" ? featuredOrder(allCategoryProducts) : [...allCategoryProducts];
     if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
     if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
-    if (sort === "rating") list.sort((a, b) => b.rating - a.rating);
     return list;
   }, [allCategoryProducts, sort]);
 
@@ -89,106 +109,155 @@ function CategoryPage() {
     return sortedProducts.slice(start, start + PAGE_SIZE);
   }, [sortedProducts, currentPage]);
 
-  const handleSortChange = (newSort: "featured" | "price-asc" | "price-desc" | "rating") => {
+  const handleSortChange = (newSort: Sort) => {
     setSort(newSort);
     setPage(1);
   };
 
-  const showingStart = sortedProducts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const showingEnd = Math.min(currentPage * PAGE_SIZE, sortedProducts.length);
+  const goToPage = (n: number) => {
+    setPage(n);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const firstShown = sortedProducts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
+  const lastShown = Math.min(currentPage * PAGE_SIZE, sortedProducts.length);
+  const name = displayCategoryName(category.name);
+  const otherCategories = categories.filter((c) => c.slug !== category.slug);
 
   return (
     <SiteLayout>
-      {/* Category Header & Breadcrumb Banner */}
-      <div className="relative border-b border-slate-200/80 bg-gradient-to-b from-slate-50 via-white to-white py-6 sm:py-8 lg:py-10">
-        <div className="container-page">
-          <nav className="flex items-center gap-2 text-xs text-muted-foreground flex-wrap">
-            <Link to="/" className="hover:text-primary transition-colors">
-              Home
-            </Link>
-            <ChevronRight className="size-3 text-slate-400" aria-hidden />
-            <Link to="/shop" className="hover:text-primary transition-colors">
-              Categories
-            </Link>
-            <ChevronRight className="size-3 text-slate-400" aria-hidden />
-            <span className="font-bold text-foreground">{category.name}</span>
-          </nav>
+      {/* Page header */}
+      <header className={`${wrap} pt-10 sm:pt-14`}>
+        <nav aria-label="Breadcrumb" className="animate-rise text-[13px] text-muted-foreground">
+          <ol className="flex flex-wrap items-center gap-2">
+            <li>
+              <Link to="/" className="transition-colors hover:text-foreground">
+                Home
+              </Link>
+            </li>
+            <li aria-hidden className="text-foreground/25">
+              /
+            </li>
+            <li>
+              <Link to="/shop" className="transition-colors hover:text-foreground">
+                Shop
+              </Link>
+            </li>
+            <li aria-hidden className="text-foreground/25">
+              /
+            </li>
+            <li aria-current="page" className="text-foreground/80">
+              {name}
+            </li>
+          </ol>
+        </nav>
 
-          <div className="mt-4 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
-            <div className="max-w-2xl">
-              <span className="inline-block rounded-full bg-blue-50 border border-blue-200/60 px-3 py-0.5 text-[11px] font-extrabold uppercase tracking-wider text-primary">
-                {category.tagline}
-              </span>
-              <h1 className="mt-2 font-display text-2xl sm:text-3xl lg:text-4xl font-extrabold tracking-tight text-foreground">
-                {category.name}
-              </h1>
-              <p className="mt-2 text-xs sm:text-sm leading-relaxed text-muted-foreground">
-                {category.description}
-              </p>
-            </div>
+        <h1
+          className="animate-rise mt-8 text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground"
+          style={{ animationDelay: "80ms" }}
+        >
+          {name}
+        </h1>
+        {category.description && (
+          <p
+            className="animate-rise mt-6 max-w-[48ch] text-lg leading-relaxed text-muted-foreground"
+            style={{ animationDelay: "160ms" }}
+          >
+            {category.description}
+          </p>
+        )}
+        <p className="animate-rise mt-5 text-[15px] text-muted-foreground" style={{ animationDelay: "200ms" }}>
+          <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span> items in stock
+        </p>
+      </header>
 
-            <div className="shrink-0 flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-4 py-2 shadow-2xs">
-              <span className="text-xs font-semibold text-slate-500">Available:</span>
-              <span className="text-sm font-extrabold text-foreground">{sortedProducts.length} items</span>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div className="container-page py-6 sm:py-8 lg:py-10">
-        {/* Toolbar: Count & Sort */}
-        <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-          <p className="text-xs font-bold text-slate-600">
+      <div className={`${wrap} pt-10 sm:pt-14`}>
+        {/* Toolbar */}
+        <div
+          className="animate-rise flex flex-wrap items-center justify-between gap-x-6 gap-y-4"
+          style={{ animationDelay: "260ms" }}
+        >
+          <p className="text-[15px] text-muted-foreground">
             {sortedProducts.length > PAGE_SIZE ? (
               <>
-                Showing <strong className="text-foreground">{showingStart}–{showingEnd}</strong> of{" "}
-                <strong className="text-foreground">{sortedProducts.length}</strong> items in {category.name}
+                Showing <span className="font-medium tabular text-foreground">{fmt(firstShown)}</span> to{" "}
+                <span className="font-medium tabular text-foreground">{fmt(lastShown)}</span> of{" "}
+                <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span>
               </>
             ) : (
               <>
-                Showing all <strong className="text-foreground">{sortedProducts.length}</strong> items in {category.name}
+                Showing all <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span>
               </>
             )}
           </p>
 
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-slate-500 hidden sm:inline">Sort:</span>
-            <select
-              value={sort}
-              onChange={(e) => handleSortChange(e.target.value as any)}
-              className="rounded-xl border border-slate-200 bg-white px-3.5 py-1.5 text-xs font-bold text-foreground outline-none transition-all focus:border-primary cursor-pointer shadow-2xs"
-            >
-              <option value="featured">Featured</option>
-              <option value="price-asc">Price: Low to High</option>
-              <option value="price-desc">Price: High to Low</option>
-              <option value="rating">Highest Rated</option>
-            </select>
+          <div className="flex items-center gap-3">
+            <label htmlFor="category-sort" className="hidden text-[15px] text-muted-foreground sm:inline">
+              Sort by
+            </label>
+            <div className="relative">
+              <select
+                id="category-sort"
+                value={sort}
+                onChange={(e) => handleSortChange(e.target.value as Sort)}
+                className="h-11 cursor-pointer appearance-none rounded-full bg-surface pl-5 pr-11 text-[15px] font-medium text-foreground shadow-soft outline-none ring-1 ring-foreground/[0.06] transition-shadow focus:ring-2 focus:ring-ring/40"
+              >
+                <option value="featured">Featured</option>
+                <option value="price-asc">Price, low to high</option>
+                <option value="price-desc">Price, high to low</option>
+              </select>
+              <ChevronDown
+                className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+            </div>
           </div>
         </div>
 
-        {/* Desktop Product Grid: 4 cols on lg, 5 cols on xl */}
-        <div className="mt-6 grid grid-cols-2 gap-3.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-          {paginatedProducts.map((p) => (
-            <ProductCard key={p.slug} product={p} />
-          ))}
-        </div>
+        {/* Product grid */}
+        {paginatedProducts.length > 0 ? (
+          <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
+            {paginatedProducts.map((p) => (
+              <div key={p.slug} className="reveal">
+                <ProductCard product={p} showCategory={false} />
+              </div>
+            ))}
+          </div>
+        ) : (
+          <div className="mt-8 rounded-[2rem] bg-surface px-8 py-24 text-center shadow-soft ring-1 ring-foreground/[0.04] sm:py-32">
+            <h2 className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-tight tracking-[-0.04em] text-foreground">
+              Nothing on the shelf here today.
+            </h2>
+            <p className="mx-auto mt-5 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
+              New stock arrives every week. Everything else is in the full catalogue.
+            </p>
+            <Link to="/shop" className={`${ctaPrimary} mt-10`}>
+              Browse all products
+              <ArrowChip />
+            </Link>
+          </div>
+        )}
 
-        {/* Pagination controls */}
+        {/* Pagination */}
         {totalPages > 1 && (
-          <div className="mt-10 flex items-center justify-between border-t border-slate-200 pt-5">
+          <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-3 sm:mt-14">
             <button
               type="button"
               disabled={currentPage <= 1}
-              onClick={() => {
-                setPage((prev) => Math.max(1, prev - 1));
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-foreground shadow-2xs disabled:opacity-40 disabled:pointer-events-none hover:border-primary hover:text-primary cursor-pointer"
+              onClick={() => goToPage(Math.max(1, currentPage - 1))}
+              aria-label="Previous page"
+              className={roundButton}
             >
-              <ChevronLeft className="size-4" /> Previous
+              <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
 
-            <div className="flex items-center gap-1">
+            <p className="px-4 text-[15px] text-muted-foreground sm:hidden">
+              Page <span className="font-medium tabular text-foreground">{currentPage}</span> of{" "}
+              <span className="tabular">{fmt(totalPages)}</span>
+            </p>
+
+            <div className="hidden items-center gap-1.5 px-2 sm:flex">
               {[...Array(totalPages)].map((_, i) => {
                 const pNum = i + 1;
                 if (
@@ -199,28 +268,27 @@ function CategoryPage() {
                 ) {
                   if (pNum === 2 || pNum === totalPages - 1) {
                     return (
-                      <span key={pNum} className="px-1 text-xs text-slate-400">
+                      <span key={pNum} className="px-1.5 text-[15px] text-muted-foreground" aria-hidden>
                         ...
                       </span>
                     );
                   }
                   return null;
                 }
+                const isCurrent = currentPage === pNum;
                 return (
                   <button
                     key={pNum}
                     type="button"
-                    onClick={() => {
-                      setPage(pNum);
-                      window.scrollTo({ top: 0, behavior: "smooth" });
-                    }}
-                    className={`size-8 rounded-lg text-xs font-bold cursor-pointer transition-colors ${
-                      currentPage === pNum
-                        ? "bg-primary text-white shadow-xs"
-                        : "bg-white text-slate-700 hover:bg-slate-100 border border-slate-200"
+                    onClick={() => goToPage(pNum)}
+                    aria-current={isCurrent ? "page" : undefined}
+                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${
+                      isCurrent
+                        ? "bg-foreground text-background shadow-soft"
+                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
                     }`}
                   >
-                    {pNum}
+                    {fmt(pNum)}
                   </button>
                 );
               })}
@@ -229,54 +297,60 @@ function CategoryPage() {
             <button
               type="button"
               disabled={currentPage >= totalPages}
-              onClick={() => {
-                setPage((prev) => Math.min(totalPages, prev + 1));
-                window.scrollTo({ top: 0, behavior: "smooth" });
-              }}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-4 py-2 text-xs font-bold text-foreground shadow-2xs disabled:opacity-40 disabled:pointer-events-none hover:border-primary hover:text-primary cursor-pointer"
+              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
+              aria-label="Next page"
+              className={roundButton}
             >
-              Next <ChevronRight className="size-4" />
+              <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
             </button>
-          </div>
+          </nav>
         )}
 
-        {/* Related categories shelf */}
-        <div className="mt-12 sm:mt-16 border-t border-slate-200 pt-8 sm:pt-10">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h2 className="font-display text-base sm:text-lg font-bold text-foreground">
-                Explore Other Electronics Ranges
+        {/* Other categories */}
+        {otherCategories.length > 0 && (
+          <section aria-labelledby="other-categories-heading" className="pt-20 sm:pt-28">
+            <div className="reveal flex flex-wrap items-end justify-between gap-x-8 gap-y-6">
+              <h2
+                id="other-categories-heading"
+                className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground"
+              >
+                Other categories.
               </h2>
-              <p className="text-xs text-muted-foreground mt-0.5">
-                Browse our other specialized component and tooling departments.
-              </p>
+              <Link to="/shop" className={ctaSecondary}>
+                All products
+              </Link>
             </div>
-            <Link
-              to="/shop"
-              className="text-xs font-bold text-primary hover:underline hidden sm:inline-flex items-center gap-1"
-            >
-              All Categories <ChevronRight className="size-3.5" />
-            </Link>
-          </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
-            {categories
-              .filter((c) => c.slug !== category.slug)
-              .map((c) => (
-                <Link
-                  key={c.slug}
-                  to="/category/$slug"
-                  params={{ slug: c.slug }}
-                  className="rounded-xl border border-slate-200/80 bg-white p-4 shadow-2xs hover:border-primary/50 hover:shadow-sm transition-all group"
-                >
-                  <h3 className="font-display text-xs sm:text-sm font-bold text-foreground group-hover:text-primary transition-colors">
-                    {c.name}
-                  </h3>
-                  <p className="text-[11px] text-muted-foreground line-clamp-1 mt-1">{c.tagline}</p>
-                </Link>
+            <ul className="mt-14 grid gap-4 sm:mt-16 sm:grid-cols-2 lg:grid-cols-6">
+              {otherCategories.map((c, i) => (
+                <li key={c.slug} className={`reveal ${tileSpan(i, otherCategories.length)}`}>
+                  <Link
+                    to="/category/$slug"
+                    params={{ slug: c.slug }}
+                    className="group flex h-full min-h-[13rem] flex-col justify-between gap-10 rounded-[2rem] bg-surface p-8 ring-1 ring-foreground/[0.05] transition-[box-shadow,transform] duration-700 ease-[var(--ease-out-expo)] hover:-translate-y-1 hover:shadow-card sm:p-10"
+                  >
+                    <span className="flex items-start justify-between gap-6">
+                      <span className="text-[1.75rem] font-semibold leading-tight tracking-[-0.03em] text-foreground">
+                        {displayCategoryName(c.name)}
+                      </span>
+                      <span
+                        className="grid size-11 shrink-0 place-items-center rounded-full bg-foreground/[0.05] text-foreground transition-[transform,background-color,color] duration-700 ease-[var(--ease-out-expo)] group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:bg-foreground group-hover:text-background"
+                        aria-hidden
+                      >
+                        <ArrowRight className="size-[18px] -rotate-45" strokeWidth={1.5} />
+                      </span>
+                    </span>
+                    {c.tagline && (
+                      <span className="block max-w-[32ch] text-[15px] leading-relaxed text-muted-foreground">
+                        {c.tagline}
+                      </span>
+                    )}
+                  </Link>
+                </li>
               ))}
-          </div>
-        </div>
+            </ul>
+          </section>
+        )}
       </div>
     </SiteLayout>
   );

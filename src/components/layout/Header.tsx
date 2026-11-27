@@ -1,510 +1,288 @@
 import { Link, useNavigate } from "@tanstack/react-router";
-import {
-  ShoppingCart,
-  Search,
-  Heart,
-  Phone,
-  Menu,
-  X,
-  ChevronRight,
-  ChevronDown,
-  Home,
-  LayoutGrid,
-  Truck,
-  Sparkles,
-  MapPin,
-  Cpu,
-  Smartphone,
-  Tv,
-  CircuitBoard,
-  Wrench,
-  Layers,
-} from "lucide-react";
+import { ShoppingBag, Search, ChevronDown, Home, LayoutGrid, Phone } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
 import logoAsset from "@/assets/logo.jpg";
 import { useCart } from "@/lib/cart";
+import { AddedToCartPanel } from "./AddedToCartPanel";
 import { useStoreCategories, formatLKR } from "@/data/products";
+import { displayCategoryName } from "@/lib/format";
 
-const categoryIconsMap: Record<string, typeof Smartphone> = {
-  "mobile-accessories": Smartphone,
-  electronics: CircuitBoard,
-  "tv-accessories": Tv,
-  "iot-and-microcontrollers": Cpu,
-  "repair-kits": Wrench,
-};
+const PHONE_DISPLAY = "+94 77 788 2156";
+const PHONE_HREF = "tel:+94777882156";
+
+const navLink =
+  "rounded-full px-3.5 py-2 text-[14px] text-foreground/70 transition-colors duration-300 hover:text-foreground";
+const navLinkActive = { className: "!text-foreground font-medium" };
 
 export function Header() {
   const categories = useStoreCategories();
   const { count, subtotal } = useCart();
   const navigate = useNavigate();
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
-  const [categoryDropdownOpen, setCategoryDropdownOpen] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [categoryMenuOpen, setCategoryMenuOpen] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
-  const dropdownRef = useRef<HTMLDivElement>(null);
+  const categoryMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close mobile drawer on resize to desktop (>= 1024px)
   useEffect(() => {
-    const handleResize = () => {
-      if (window.innerWidth >= 1024) {
-        setMobileMenuOpen(false);
-      }
+    const onResize = () => {
+      if (window.innerWidth >= 1024) setMenuOpen(false);
     };
-    window.addEventListener("resize", handleResize);
-    return () => window.removeEventListener("resize", handleResize);
+    window.addEventListener("resize", onResize);
+    return () => window.removeEventListener("resize", onResize);
   }, []);
 
-  // Lock body scroll when mobile menu is open
   useEffect(() => {
-    if (mobileMenuOpen) {
-      document.body.style.overflow = "hidden";
-    } else {
-      document.body.style.overflow = "";
-    }
+    document.body.style.overflow = menuOpen ? "hidden" : "";
     return () => {
       document.body.style.overflow = "";
     };
-  }, [mobileMenuOpen]);
+  }, [menuOpen]);
 
-  // Close category dropdown on click outside
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
-        setCategoryDropdownOpen(false);
+    const onClick = (e: MouseEvent) => {
+      if (categoryMenuRef.current && !categoryMenuRef.current.contains(e.target as Node)) {
+        setCategoryMenuOpen(false);
       }
     };
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        setCategoryMenuOpen(false);
+        setMenuOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
   }, []);
 
-  const handleSearchSubmit = (e: React.FormEvent) => {
+  const submitSearch = (e: React.FormEvent) => {
     e.preventDefault();
     const q = searchQuery.trim();
-    if (q) {
-      navigate({ to: "/shop", search: { q } as any });
-    } else {
-      navigate({ to: "/shop" });
-    }
+    setMenuOpen(false);
+    navigate({ to: "/shop", search: (q ? { q } : {}) as any });
   };
+
+  const close = () => setMenuOpen(false);
 
   return (
     <>
-      {/* 1. Top Utility Bar (Desktop & Mobile) */}
-      <div className="border-b border-slate-800 bg-[#0A192F] text-white">
-        <div className="container-page flex h-8 sm:h-9 items-center justify-between text-[11px] sm:text-xs">
-          {/* Left: Island-wide delivery value prop */}
-          <div className="flex items-center gap-2 font-medium text-slate-300">
-            <span className="inline-flex size-2 rounded-full bg-emerald-400 animate-pulse shrink-0" />
-            <span className="truncate">
-              Island-wide Sri Lanka delivery • Free courier shipping on orders over LKR 15,000
-            </span>
-          </div>
-
-          {/* Right: Store info & customer care */}
-          <div className="hidden md:flex items-center gap-4 text-slate-300 shrink-0 font-medium">
-            <div className="flex items-center gap-1.5 text-slate-400">
-              <MapPin className="size-3.5 text-sky-400" />
-              <span>Colombo 00110, Sri Lanka</span>
-            </div>
-            <span className="text-slate-700">|</span>
-            <a
-              href="tel:+94777882156"
-              className="flex items-center gap-1.5 text-slate-200 hover:text-white transition-colors"
-            >
-              <Phone className="size-3.5 text-sky-400" />
-              <span className="font-semibold">+94 77 788 2156</span>
-            </a>
-          </div>
-        </div>
-      </div>
-
-      {/* 2. Main Brand & Search Header (Sticky) */}
-      <header className="sticky top-0 z-40 border-b border-slate-200/90 bg-white/95 backdrop-blur-xl shadow-xs">
-        <div className="container-page flex h-16 sm:h-20 items-center justify-between gap-3 lg:gap-6">
-          {/* Brand Logo & Wordmark */}
-          <Link to="/" className="group flex shrink-0 items-center gap-2.5 sm:gap-3">
-            <div className="relative shrink-0">
-              <img
-                src={logoAsset}
-                alt="Lasertronics PVT LTD logo"
-                width={44}
-                height={44}
-                className="size-9 sm:size-11 rounded-full object-cover ring-2 ring-blue-500/20 shadow-sm transition-transform duration-300 group-hover:scale-105"
-              />
-              <span className="absolute -bottom-0.5 -right-0.5 size-2.5 rounded-full border-2 border-white bg-blue-600" />
-            </div>
-            <div className="min-w-0">
-              <span className="block font-display text-sm sm:text-lg lg:text-xl font-extrabold tracking-tight text-slate-900 group-hover:text-blue-600 transition-colors leading-tight">
-                LASERTRONICS
-              </span>
-              <span className="hidden xs:block text-[8.5px] sm:text-[9.5px] font-bold uppercase tracking-[0.16em] text-blue-600 leading-tight">
-                PVT LTD • ELECTRONICS & TECH
-              </span>
-            </div>
+      <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
+        <div className="relative mx-auto flex h-14 max-w-[105rem] items-center gap-2 rounded-full bg-surface/80 pl-3 pr-2 shadow-[0_1px_1px_oklch(0.25_0.03_255/0.03),0_12px_40px_-16px_oklch(0.25_0.03_255/0.22)] ring-1 ring-foreground/[0.06] backdrop-blur-xl backdrop-saturate-150 sm:h-16 sm:pl-4">
+          <Link to="/" className="flex shrink-0 items-center gap-2.5 pr-2" aria-label="Lasertronics home" onClick={close}>
+            <img src={logoAsset} alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
+            <span className="text-[16px] font-semibold tracking-tight text-foreground">Lasertronics</span>
           </Link>
 
-          {/* Desktop Prominent Global Search Bar (Center, 420px - 580px) */}
-          <div className="hidden lg:flex flex-1 max-w-2xl mx-4">
-            <form onSubmit={handleSearchSubmit} className="relative w-full flex items-center">
-              <div className="relative w-full">
+          <nav aria-label="Primary" className="ml-2 hidden items-center lg:flex">
+            <Link to="/shop" activeProps={navLinkActive} className={navLink}>
+              Shop
+            </Link>
+            <div className="relative" ref={categoryMenuRef}>
+              <button
+                type="button"
+                aria-expanded={categoryMenuOpen}
+                aria-haspopup="true"
+                onClick={() => setCategoryMenuOpen(!categoryMenuOpen)}
+                className={`${navLink} inline-flex items-center gap-1`}
+              >
+                Categories
+                <ChevronDown
+                  className={`size-3.5 transition-transform duration-500 ease-[var(--ease-out-expo)] ${categoryMenuOpen ? "rotate-180" : ""}`}
+                  strokeWidth={1.75}
+                  aria-hidden
+                />
+              </button>
+              {categoryMenuOpen && (
+                <div className="absolute left-1/2 top-full z-50 mt-4 w-72 -translate-x-1/2 animate-fade-up rounded-[1.75rem] bg-popover p-2 shadow-lift ring-1 ring-foreground/[0.06]">
+                  {categories.map((c) => (
+                    <Link
+                      key={c.slug}
+                      to="/category/$slug"
+                      params={{ slug: c.slug }}
+                      onClick={() => setCategoryMenuOpen(false)}
+                      className="block rounded-[1.25rem] px-4 py-3 transition-colors hover:bg-muted"
+                    >
+                      <span className="block text-[15px] font-medium text-foreground">{displayCategoryName(c.name)}</span>
+                      {c.tagline && <span className="mt-0.5 block text-[13px] text-muted-foreground">{c.tagline}</span>}
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </div>
+            <a href="/#services" className={navLink}>
+              Services
+            </a>
+            <Link to="/about" activeProps={navLinkActive} className={navLink}>
+              About
+            </Link>
+            <Link to="/contact" activeProps={navLinkActive} className={navLink}>
+              Contact
+            </Link>
+          </nav>
+
+          <div className="ml-auto flex items-center gap-1.5">
+            <form onSubmit={submitSearch} role="search" className="hidden lg:block">
+              <label htmlFor="header-search" className="sr-only">
+                Search products
+              </label>
+              <div className="relative">
                 <Search
-                  className="pointer-events-none absolute left-3.5 top-1/2 size-4.5 -translate-y-1/2 text-slate-400"
+                  className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+                  strokeWidth={1.75}
                   aria-hidden
                 />
                 <input
-                  type="text"
+                  id="header-search"
+                  type="search"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search 10,000+ components, ICs, microcontrollers, fast chargers, repair kits..."
-                  className="h-11 w-full rounded-l-xl border border-r-0 border-slate-300 bg-slate-50/70 pl-10 pr-4 text-xs font-medium text-slate-900 placeholder:text-slate-400 transition-all focus:bg-white focus:border-blue-500 focus:ring-2 focus:ring-blue-100 outline-none"
+                  placeholder="Search parts"
+                  className="h-10 w-44 rounded-full bg-foreground/[0.045] pl-10 pr-4 text-[14px] text-foreground outline-none transition-[width,background-color] duration-500 ease-[var(--ease-out-expo)] placeholder:text-muted-foreground focus:w-64 focus:bg-foreground/[0.07] xl:w-56 xl:focus:w-72"
                 />
               </div>
-              <button
-                type="submit"
-                className="h-11 rounded-r-xl bg-blue-600 hover:bg-blue-700 text-white px-5 text-xs font-bold transition-colors flex items-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
-              >
-                <span>Search</span>
-              </button>
             </form>
-          </div>
 
-          {/* Right Action Utilities (Hotline, Wishlist, Cart) */}
-          <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
-            {/* Mobile Search Button (< lg) */}
             <Link
               to="/shop"
-              aria-label="Search catalog"
-              className="grid lg:hidden size-9 sm:size-10 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:bg-white hover:text-blue-600 transition-colors"
+              aria-label="Search products"
+              className="grid size-10 place-items-center rounded-full text-foreground transition-colors hover:bg-foreground/[0.05] lg:hidden"
             >
-              <Search className="size-4 sm:size-4.5" />
+              <Search className="size-[18px]" strokeWidth={1.75} />
             </Link>
 
-            {/* Desktop Quick Hotline Info Badge */}
-            <div className="hidden xl:flex items-center gap-2.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-slate-50/70">
-              <div className="size-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-                <Phone className="size-4" />
-              </div>
-              <div className="text-left text-xs">
-                <span className="block text-[10px] text-slate-500 font-medium leading-none">Hotline Order</span>
-                <span className="font-bold text-slate-800 font-mono text-[11px]">+94 77 788 2156</span>
-              </div>
-            </div>
-
-            {/* Wishlist Link */}
-            <Link
-              to="/shop"
-              aria-label="Wishlist"
-              className="hidden sm:grid size-9 sm:size-10 place-items-center rounded-xl border border-slate-200 bg-white text-slate-700 hover:text-blue-600 hover:border-blue-300 transition-all shadow-xs"
-              title="Saved Items"
-            >
-              <Heart className="size-4.5" />
-            </Link>
-
-            {/* Cart Button with Count & Subtotal */}
             <Link
               to="/cart"
-              className="flex items-center gap-2.5 rounded-xl border border-blue-600 bg-blue-600 hover:bg-blue-700 text-white px-3 sm:px-4 h-10 shadow-sm transition-all active:scale-95"
+              data-cart-target
+              aria-label={`Cart, ${count} ${count === 1 ? "item" : "items"}`}
+              className="flex h-10 items-center gap-2 rounded-full bg-foreground pl-3.5 pr-4 text-[14px] font-medium text-background transition-transform duration-500 ease-[var(--ease-out-expo)] active:scale-[0.97]"
             >
-              <div className="relative">
-                <ShoppingCart className="size-4.5" />
-                {count > 0 && (
-                  <span className="absolute -top-2 -right-2.5 grid min-w-4 h-4 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white ring-2 ring-white">
+              <ShoppingBag className="size-[17px]" strokeWidth={1.75} aria-hidden />
+              <span key={`m-${count}`} className="whitespace-nowrap tabular animate-[badge-pop_0.6s_var(--ease-out-expo)] sm:hidden">{count > 0 ? count : "Cart"}</span>
+              <span key={`d-${subtotal}`} className="hidden whitespace-nowrap tabular animate-[badge-pop_0.6s_var(--ease-out-expo)] sm:inline-block">{count > 0 ? formatLKR(subtotal) : "Cart"}</span>
+            </Link>
+
+            <button
+              type="button"
+              aria-label={menuOpen ? "Close menu" : "Open menu"}
+              aria-expanded={menuOpen}
+              onClick={() => setMenuOpen(!menuOpen)}
+              className="relative grid size-10 place-items-center rounded-full transition-colors hover:bg-foreground/[0.05] lg:hidden"
+            >
+              <span
+                className={`absolute h-[1.5px] w-4.5 rounded-full bg-foreground transition-transform duration-500 ease-[var(--ease-out-expo)] ${
+                  menuOpen ? "rotate-45" : "-translate-y-[4px]"
+                }`}
+              />
+              <span
+                className={`absolute h-[1.5px] w-4.5 rounded-full bg-foreground transition-transform duration-500 ease-[var(--ease-out-expo)] ${
+                  menuOpen ? "-rotate-45" : "translate-y-[4px]"
+                }`}
+              />
+            </button>
+          </div>
+          <AddedToCartPanel />
+        </div>
+      </header>
+
+      {/* Full-screen mobile menu */}
+      <div
+        className={`fixed inset-0 z-30 bg-background/95 backdrop-blur-2xl transition-opacity duration-500 ease-[var(--ease-out-expo)] lg:hidden ${
+          menuOpen ? "opacity-100" : "pointer-events-none opacity-0"
+        }`}
+        aria-hidden={!menuOpen}
+      >
+        <div className="h-full overflow-y-auto px-6 pb-16 pt-28">
+          <form onSubmit={submitSearch} role="search">
+            <label htmlFor="mobile-search" className="sr-only">
+              Search products
+            </label>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-5 top-1/2 size-5 -translate-y-1/2 text-muted-foreground"
+                strokeWidth={1.75}
+                aria-hidden
+              />
+              <input
+                id="mobile-search"
+                type="search"
+                tabIndex={menuOpen ? 0 : -1}
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search parts and tools"
+                className="h-14 w-full rounded-full bg-surface pl-13 pr-5 text-base shadow-soft outline-none ring-1 ring-foreground/[0.06] focus:ring-2 focus:ring-ring/40"
+              />
+            </div>
+          </form>
+
+          <nav aria-label="Mobile" className="mt-10">
+            {[
+              { to: "/shop", label: "Shop all" },
+              ...categories.map((c) => ({ to: `/category/${c.slug}`, label: displayCategoryName(c.name) })),
+              { to: "/about", label: "About" },
+              { to: "/contact", label: "Contact" },
+            ].map((item, i) => (
+              <a
+                key={item.to}
+                href={item.to}
+                tabIndex={menuOpen ? 0 : -1}
+                onClick={(e) => {
+                  e.preventDefault();
+                  close();
+                  navigate({ to: item.to as any });
+                }}
+                style={{ transitionDelay: menuOpen ? `${80 + i * 40}ms` : "0ms" }}
+                className={`block py-2.5 text-[28px] font-semibold tracking-tight text-foreground transition-[transform,opacity] duration-700 ease-[var(--ease-out-expo)] ${
+                  menuOpen ? "translate-y-0 opacity-100" : "translate-y-8 opacity-0"
+                }`}
+              >
+                {item.label}
+              </a>
+            ))}
+          </nav>
+
+          <a
+            href={PHONE_HREF}
+            tabIndex={menuOpen ? 0 : -1}
+            className="mt-10 inline-flex h-12 items-center gap-2 rounded-full bg-foreground px-6 text-[15px] font-medium text-background"
+          >
+            <Phone className="size-4" strokeWidth={1.75} aria-hidden />
+            {PHONE_DISPLAY}
+          </a>
+        </div>
+      </div>
+
+      {/* Floating phone dock */}
+      <nav aria-label="Quick" className="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))] md:hidden">
+        <div className="mx-auto grid max-w-sm grid-cols-4 rounded-full bg-surface/85 p-1.5 shadow-lift ring-1 ring-foreground/[0.06] backdrop-blur-xl">
+          {[
+            { to: "/", label: "Home", icon: Home },
+            { to: "/shop", label: "Shop", icon: LayoutGrid },
+            { to: "/cart", label: "Cart", icon: ShoppingBag },
+            { to: "/contact", label: "Contact", icon: Phone },
+          ].map(({ to, label, icon: Icon }) => (
+            <Link
+              key={to}
+              to={to}
+              activeOptions={{ exact: to === "/" }}
+              activeProps={{ className: "!bg-foreground !text-background" }}
+              className="relative flex flex-col items-center gap-0.5 rounded-full py-1.5 text-[10px] font-medium text-muted-foreground transition-colors"
+            >
+              <span className="relative" {...(to === "/cart" ? { "data-cart-target": "" } : {})}>
+                <Icon className="size-[18px]" strokeWidth={1.75} aria-hidden />
+                {to === "/cart" && count > 0 && (
+                  <span key={count} className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 animate-[badge-pop_0.6s_var(--ease-out-expo)] place-items-center rounded-full bg-primary px-1 text-[10px] font-semibold tabular text-primary-foreground">
                     {count}
                   </span>
                 )}
-              </div>
-              <div className="hidden sm:flex flex-col text-left leading-tight">
-                <span className="text-[10px] font-medium text-blue-100 uppercase tracking-wider">Cart</span>
-                <span className="text-xs font-bold text-white font-mono">
-                  {subtotal > 0 ? formatLKR(subtotal) : "LKR 0"}
-                </span>
-              </div>
+              </span>
+              {label}
             </Link>
-
-            {/* Mobile Hamburger Menu Button (< lg) */}
-            <button
-              type="button"
-              aria-label={mobileMenuOpen ? "Close menu" : "Open menu"}
-              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="grid lg:hidden size-9 sm:size-10 place-items-center rounded-xl border border-slate-200 bg-slate-50 text-slate-700 hover:text-blue-600 transition-colors"
-            >
-              {mobileMenuOpen ? <X className="size-4.5" /> : <Menu className="size-4.5" />}
-            </button>
-          </div>
+          ))}
         </div>
-
-        {/* 3. Primary Desktop Category Navigation Bar (>= lg) */}
-        <nav className="hidden lg:block border-t border-slate-100 bg-slate-50/80">
-          <div className="container-page flex h-11 items-center justify-between gap-4">
-            {/* Left: All Categories Dropdown + Primary Departments */}
-            <div className="flex items-center gap-1 xl:gap-2">
-              {/* "All Categories" Dropdown Trigger */}
-              <div className="relative" ref={dropdownRef}>
-                <button
-                  type="button"
-                  onClick={() => setCategoryDropdownOpen(!categoryDropdownOpen)}
-                  className="flex items-center gap-2 h-9 px-3.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold transition-colors shadow-xs cursor-pointer"
-                >
-                  <Layers className="size-3.5" />
-                  <span>All Categories</span>
-                  <ChevronDown
-                    className={`size-3.5 transition-transform duration-200 ${
-                      categoryDropdownOpen ? "rotate-180" : ""
-                    }`}
-                  />
-                </button>
-
-                {/* Categories Dropdown Panel */}
-                {categoryDropdownOpen && (
-                  <div className="absolute left-0 top-full mt-1.5 w-72 rounded-2xl border border-slate-200 bg-white p-2 shadow-2xl z-50 animate-fade-up">
-                    <div className="p-2 border-b border-slate-100">
-                      <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                        Product Catalog Departments
-                      </span>
-                    </div>
-                    <div className="py-1 space-y-0.5">
-                      {categories.map((c) => {
-                        const Icon = categoryIconsMap[c.slug] ?? Cpu;
-                        return (
-                          <Link
-                            key={c.slug}
-                            to="/category/$slug"
-                            params={{ slug: c.slug }}
-                            onClick={() => setCategoryDropdownOpen(false)}
-                            className="flex items-center gap-3 p-2.5 rounded-xl hover:bg-slate-50 group transition-colors"
-                          >
-                            <div className="size-8 rounded-lg bg-blue-50 text-blue-600 group-hover:bg-blue-600 group-hover:text-white flex items-center justify-center shrink-0 transition-colors">
-                              <Icon className="size-4" />
-                            </div>
-                            <div className="min-w-0">
-                              <span className="font-bold text-xs text-slate-800 group-hover:text-blue-600 transition-colors block truncate">
-                                {c.name}
-                              </span>
-                              <span className="text-[10px] text-slate-400 block truncate">{c.tagline}</span>
-                            </div>
-                          </Link>
-                        );
-                      })}
-                    </div>
-                    <div className="p-2 border-t border-slate-100 bg-slate-50 rounded-xl mt-1">
-                      <Link
-                        to="/shop"
-                        onClick={() => setCategoryDropdownOpen(false)}
-                        className="text-xs font-bold text-blue-600 hover:text-blue-700 flex items-center justify-between"
-                      >
-                        <span>Browse Entire Catalog</span>
-                        <ChevronRight className="size-3.5" />
-                      </Link>
-                    </div>
-                  </div>
-                )}
-              </div>
-
-              {/* Direct Category Links */}
-              <div className="flex items-center gap-1 xl:gap-2 ml-1">
-                {categories.map((c) => (
-                  <Link
-                    key={c.slug}
-                    to="/category/$slug"
-                    params={{ slug: c.slug }}
-                    activeProps={{
-                      className: "!text-blue-600 !bg-blue-50/80 font-bold",
-                    }}
-                    className="h-8 px-2.5 xl:px-3 rounded-lg text-xs font-semibold text-slate-700 hover:text-blue-600 hover:bg-white transition-colors inline-flex items-center whitespace-nowrap"
-                  >
-                    {c.name}
-                  </Link>
-                ))}
-              </div>
-            </div>
-
-            {/* Right: Secondary Links (Deals, Solutions, About, Contact) */}
-            <div className="flex items-center gap-1 text-xs font-medium text-slate-600">
-              <Link
-                to="/shop"
-                className="h-8 px-2.5 rounded-lg text-rose-600 hover:bg-rose-50 font-bold inline-flex items-center gap-1"
-              >
-                <Sparkles className="size-3.5" />
-                <span>Featured Deals</span>
-              </Link>
-              <span className="text-slate-300">|</span>
-              <a
-                href="/#solutions"
-                className="h-8 px-2.5 rounded-lg hover:text-blue-600 hover:bg-white transition-colors inline-flex items-center"
-              >
-                Engineering Solutions
-              </a>
-              <Link
-                to="/about"
-                className="h-8 px-2.5 rounded-lg hover:text-blue-600 hover:bg-white transition-colors inline-flex items-center"
-              >
-                About
-              </Link>
-              <Link
-                to="/contact"
-                className="h-8 px-2.5 rounded-lg hover:text-blue-600 hover:bg-white transition-colors inline-flex items-center"
-              >
-                Contact
-              </Link>
-            </div>
-          </div>
-        </nav>
-
-        {/* 4. Mobile Navigation Drawer (< lg) */}
-        {mobileMenuOpen && (
-          <div className="lg:hidden">
-            <div
-              className="fixed inset-0 top-[calc(2.25rem+4rem)] z-40 bg-slate-950/40 backdrop-blur-xs transition-opacity"
-              onClick={() => setMobileMenuOpen(false)}
-            />
-            <div className="relative z-50 max-h-[calc(100vh-6rem)] overflow-y-auto border-t border-slate-200 bg-white p-4 sm:p-6 shadow-2xl animate-fade-up">
-              <div className="mb-3 flex items-center justify-between pb-2 border-b border-slate-100">
-                <span className="text-xs font-extrabold uppercase tracking-widest text-blue-600">
-                  Navigation Menu
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="rounded-full p-1 text-slate-400 hover:text-slate-700"
-                >
-                  <X className="size-4" />
-                </button>
-              </div>
-
-              {/* Mobile Search Input in Drawer */}
-              <form onSubmit={handleSearchSubmit} className="mb-4">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 -translate-y-1/2 size-4 text-slate-400" />
-                  <input
-                    type="text"
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    placeholder="Search products, SKU, components..."
-                    className="w-full h-10 rounded-xl bg-slate-100 pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                </div>
-              </form>
-
-              <nav className="flex flex-col space-y-1">
-                <Link
-                  to="/"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                >
-                  <span>Home</span>
-                  <ChevronRight className="size-3.5 text-slate-400" />
-                </Link>
-                <Link
-                  to="/shop"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                >
-                  <span>All Products</span>
-                  <ChevronRight className="size-3.5 text-slate-400" />
-                </Link>
-
-                <div className="pt-2 pb-1 px-3.5">
-                  <span className="text-[10px] font-extrabold uppercase tracking-wider text-slate-400">
-                    Categories
-                  </span>
-                </div>
-
-                {categories.map((c) => (
-                  <Link
-                    key={c.slug}
-                    to="/category/$slug"
-                    params={{ slug: c.slug }}
-                    onClick={() => setMobileMenuOpen(false)}
-                    className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                  >
-                    <span>{c.name}</span>
-                    <ChevronRight className="size-3.5 text-slate-400" />
-                  </Link>
-                ))}
-
-                <Link
-                  to="/about"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                >
-                  <span>About Us</span>
-                  <ChevronRight className="size-3.5 text-slate-400" />
-                </Link>
-                <Link
-                  to="/contact"
-                  onClick={() => setMobileMenuOpen(false)}
-                  className="flex items-center justify-between rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-bold text-slate-800 hover:bg-slate-100 hover:text-blue-600 transition-colors"
-                >
-                  <span>Contact & Store Location</span>
-                  <ChevronRight className="size-3.5 text-slate-400" />
-                </Link>
-              </nav>
-
-              <div className="mt-4 pt-4 border-t border-slate-100 space-y-2">
-                <a
-                  href="tel:+94777882156"
-                  className="flex items-center justify-between rounded-xl bg-blue-50/70 p-3 text-xs font-bold text-blue-700 hover:bg-blue-100/70 transition-colors"
-                >
-                  <span className="flex items-center gap-2">
-                    <Phone className="size-4" /> Call Hotline: +94 77 788 2156
-                  </span>
-                  <ChevronRight className="size-3.5" />
-                </a>
-                <p className="px-1 text-[11px] text-slate-500">
-                  Store: 91 1st Cross St, Colombo 00110, Sri Lanka
-                </p>
-              </div>
-            </div>
-          </div>
-        )}
-      </header>
-
-      {/* 5. Mobile Sticky Bottom Navigation Dock (mobile phones only, < 768px, hidden on desktop) */}
-      <div className="fixed bottom-0 inset-x-0 z-40 md:hidden border-t border-slate-200 bg-white/95 backdrop-blur-2xl shadow-[0_-4px_20px_rgba(0,0,0,0.06)]">
-        <div className="container-page flex items-center justify-around py-1.5">
-          <Link
-            to="/"
-            activeProps={{ className: "!text-blue-600 font-bold" }}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500 hover:text-blue-600 transition-colors"
-          >
-            <Home className="size-5" />
-            <span>Home</span>
-          </Link>
-
-          <Link
-            to="/shop"
-            activeProps={{ className: "!text-blue-600 font-bold" }}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500 hover:text-blue-600 transition-colors"
-          >
-            <LayoutGrid className="size-5" />
-            <span>Shop</span>
-          </Link>
-
-          <Link
-            to="/cart"
-            activeProps={{ className: "!text-blue-600 font-bold" }}
-            className="relative flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500 hover:text-blue-600 transition-colors"
-          >
-            <div className="relative">
-              <ShoppingCart className="size-5" />
-              {count > 0 && (
-                <span className="absolute -top-1.5 -right-2 grid min-w-4 h-4 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-extrabold text-white">
-                  {count}
-                </span>
-              )}
-            </div>
-            <span>Cart</span>
-          </Link>
-
-          <Link
-            to="/contact"
-            activeProps={{ className: "!text-blue-600 font-bold" }}
-            className="flex flex-col items-center justify-center gap-0.5 px-2 py-1 text-[10px] font-medium text-slate-500 hover:text-blue-600 transition-colors"
-          >
-            <Phone className="size-5" />
-            <span>Contact</span>
-          </Link>
-        </div>
-      </div>
+      </nav>
     </>
   );
 }
