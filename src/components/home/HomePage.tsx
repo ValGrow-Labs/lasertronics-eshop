@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { ArrowLeft, ArrowRight } from "lucide-react";
 import { Hero } from "@/components/home/Hero";
 import { PromoBanners } from "@/components/home/PromoBanners";
+import { GoogleReviewsSection } from "@/components/home/GoogleReviewsSection";
 import { ProductCard } from "@/components/ProductCard";
 import { ArrowChip, ctaOnDark, ctaPrimary } from "@/components/Cta";
 import { AutoVideo } from "@/components/AutoVideo";
@@ -322,6 +323,8 @@ export function HomePage({ products }: { products: Product[] }) {
           </dl>
         </div>
       </section>
+
+      <GoogleReviewsSection />
 
       {/* Services */}
       <section id="services" className="scroll-mt-28 px-3 pt-24 sm:px-6 sm:pt-32" aria-labelledby="services-heading">

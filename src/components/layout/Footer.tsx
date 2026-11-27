@@ -70,7 +70,6 @@ export function Footer() {
                 <br />
                 Colombo 00110, Sri Lanka
               </p>
-              <p>Mon to Sat, 9 AM to 7 PM</p>
               <p>
                 <a href="tel:+94777882156" className="text-white transition-colors hover:text-signal">
                   +94 77 788 2156
@@ -94,9 +93,8 @@ export function Footer() {
           </p>
         </div>
 
-        <div className="flex flex-col gap-2 border-t border-white/10 px-8 py-6 text-[13px] text-ink-muted sm:flex-row sm:justify-between sm:px-14">
-          <p>© 2026 Lasertronics (Pvt) Ltd</p>
-          <p>All prices in Sri Lankan rupees (LKR)</p>
+        <div className="border-t border-white/10 px-8 py-6 text-center text-[13px] text-ink-muted sm:px-14">
+          <p>© 2026 Lasertronics (Pvt) Ltd. All rights reserved.</p>
         </div>
       </div>
     </footer>

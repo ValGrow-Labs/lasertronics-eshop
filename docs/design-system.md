@@ -79,6 +79,7 @@ If a gap looks like a hole rather than breathing room, it is too big.
 
 - Glass panels on scrolling content, gradient blobs, glows, gradient buttons, gradient icon tiles.
 - Small uppercase eyebrow labels (one quiet pill in the home hero is the only exception).
-- Star ratings and review counts (the ERP has no review data). Invented testimonials, statistics or guarantees.
+- Star ratings and review counts on products (the ERP has no review data). Invented testimonials, statistics or guarantees.
+  Real Google Business reviews (`src/data/google-reviews.ts`, verbatim) are the only reviews shown, in `GoogleReviewsSection`.
 - Decorative status dots, em dashes in visible copy, AI marketing words (elevate, seamless, unleash, next-gen, curated).
 - Crowded layouts: if a section feels full, remove something before shrinking spacing.
