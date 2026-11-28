@@ -257,8 +257,8 @@ function ShopPage() {
       </header>
 
       <div className={`${wrap} pt-8 sm:pt-10`}>
-        {/* Control bar: search, price, sort, then categories. Sticks under the nav while browsing. */}
-        <div className="sticky top-[4.75rem] z-30 animate-rise sm:top-[5.75rem]" style={{ animationDelay: "160ms" }}>
+        {/* Control bar: search, price, sort, then categories. Scrolls with the page. */}
+        <div className="animate-rise" style={{ animationDelay: "160ms" }}>
           <div className="rounded-[2rem] bg-surface/85 p-2 shadow-soft ring-1 ring-foreground/[0.05] backdrop-blur-xl backdrop-saturate-150">
             <div className="flex flex-col gap-2 md:flex-row">
               <div className="relative flex-1">

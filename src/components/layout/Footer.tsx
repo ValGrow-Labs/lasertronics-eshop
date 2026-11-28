@@ -84,10 +84,10 @@ export function Footer() {
           </div>
         </div>
 
-        <div className="px-8 sm:px-14">
+        <div className="px-8 sm:px-14 text-center">
           <p
             aria-hidden
-            className="select-none bg-gradient-to-b from-white/[0.12] to-white/[0.02] bg-clip-text text-[clamp(3.5rem,14vw,12.75rem)] font-semibold leading-[0.8] tracking-[-0.06em] text-transparent"
+            className="select-none bg-gradient-to-b from-white/[0.12] to-white/[0.02] bg-clip-text text-center text-[clamp(3.5rem,14vw,12.75rem)] font-semibold leading-[0.8] tracking-[-0.06em] text-transparent"
           >
             Lasertronics
           </p>
@@ -95,6 +95,7 @@ export function Footer() {
 
         <div className="border-t border-white/10 px-8 py-6 text-center text-[13px] text-ink-muted sm:px-14">
           <p>© 2026 Lasertronics (Pvt) Ltd. All rights reserved.</p>
+          <p className="mt-1 text-[12px] text-ink-muted/80">Developed by ValGrow Labs</p>
         </div>
       </div>
     </footer>
