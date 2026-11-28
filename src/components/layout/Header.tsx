@@ -71,9 +71,27 @@ export function Header() {
     <>
       <header className="sticky top-0 z-40 px-3 pt-3 sm:px-6 sm:pt-5">
         <div className="relative mx-auto flex h-14 max-w-[105rem] items-center gap-2 rounded-full bg-surface/80 pl-3 pr-2 shadow-[0_1px_1px_oklch(0.25_0.03_255/0.03),0_12px_40px_-16px_oklch(0.25_0.03_255/0.22)] ring-1 ring-foreground/[0.06] backdrop-blur-xl backdrop-saturate-150 sm:h-16 sm:pl-4">
-          <Link to="/" className="flex shrink-0 items-center gap-2.5 pr-2" aria-label="Lasertronics home" onClick={close}>
-            <img src={logoAsset} alt="" width={32} height={32} className="size-8 rounded-full object-cover" />
-            <span className="text-[16px] font-semibold tracking-tight text-foreground">Lasertronics</span>
+          <Link
+            to="/"
+            className="group flex shrink-0 items-center gap-2.5 pr-2"
+            aria-label="Lasertronics home"
+            onClick={close}
+          >
+            <img
+              src={logoAsset}
+              alt="Lasertronics logo"
+              width={34}
+              height={34}
+              className="size-8 sm:size-8.5 rounded-full object-cover ring-2 ring-blue-500/20 shadow-xs transition-transform duration-300 group-hover:scale-105"
+            />
+            <div className="flex flex-col leading-none">
+              <span className="font-display text-[14px] sm:text-[16px] font-extrabold tracking-tight text-blue-600 leading-tight">
+                LASERTRONICS
+              </span>
+              <span className="text-[7.5px] sm:text-[8.5px] font-bold uppercase tracking-[0.16em] text-blue-600 leading-tight mt-0.5">
+                PVT LTD • ELECTRONICS & TECH
+              </span>
+            </div>
           </Link>
 
           <nav aria-label="Primary" className="ml-2 hidden items-center lg:flex">

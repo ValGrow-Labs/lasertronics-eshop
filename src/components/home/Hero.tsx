@@ -7,22 +7,13 @@ const facts = [
   { label: "Colombo 11 store", detail: "Mon to Sat, 9 AM to 7 PM" },
 ];
 
-export function Hero({ itemCount }: { itemCount: number }) {
-  const countLabel = itemCount > 0 ? itemCount.toLocaleString("en-LK") : "Thousands of";
-
+export function Hero({ itemCount: _itemCount }: { itemCount?: number }) {
   return (
     <section className="px-4 pt-8 sm:px-6 sm:pt-12">
       <div className="mx-auto grid max-w-[105rem] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14 xl:gap-20">
         {/* Copy */}
         <div className="px-1 lg:py-8">
-          <p className="animate-rise inline-flex items-center gap-2.5 rounded-full bg-surface px-4 py-1.5 text-[13px] text-muted-foreground shadow-soft ring-1 ring-foreground/[0.05]">
-            <span className="relative grid size-2 place-items-center" aria-hidden>
-              <span className="size-2 rounded-full bg-primary animate-signal" />
-            </span>
-            {countLabel} parts in stock today
-          </p>
-
-          <h1 className="mt-7 text-[clamp(3rem,7.2vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.055em] text-foreground">
+          <h1 className="text-[clamp(3rem,7.2vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.055em] text-foreground">
             <span className="animate-word" style={{ animationDelay: "120ms" }}>
               Build
             </span>{" "}

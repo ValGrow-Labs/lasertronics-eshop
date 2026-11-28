@@ -218,8 +218,8 @@ function CategoryPage() {
         {/* Product grid */}
         {paginatedProducts.length > 0 ? (
           <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {paginatedProducts.map((p) => (
-              <div key={p.slug} className="reveal">
+            {paginatedProducts.map((p, idx) => (
+              <div key={`${p.id || p.slug}-${idx}`} className="reveal">
                 <ProductCard product={p} showCategory={false} />
               </div>
             ))}

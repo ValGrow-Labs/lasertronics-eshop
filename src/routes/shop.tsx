@@ -107,7 +107,7 @@ function ShopPage() {
   const [priceBucket, setPriceBucket] = useState<string>(searchParams.priceRange || "all");
   const [page, setPage] = useState(1);
 
-  // Sync state if URL search query changes (e.g. from Header search bar)
+  // Sync state if URL search query or filters change (e.g. from Header search bar or navigation)
   useEffect(() => {
     if (searchParams.q !== undefined && searchParams.q !== query) {
       setQuery(searchParams.q);
@@ -117,7 +117,15 @@ function ShopPage() {
       setActiveCategory(searchParams.category);
       setPage(1);
     }
-  }, [searchParams.q, searchParams.category]);
+    if (searchParams.sort !== undefined && searchParams.sort !== sort) {
+      setSort(searchParams.sort);
+      setPage(1);
+    }
+    if (searchParams.priceRange !== undefined && searchParams.priceRange !== priceBucket) {
+      setPriceBucket(searchParams.priceRange);
+      setPage(1);
+    }
+  }, [searchParams.q, searchParams.category, searchParams.sort, searchParams.priceRange]);
 
   // Compute category product counts
   const categoryCounts = useMemo(() => {
@@ -156,16 +164,36 @@ function ShopPage() {
   const priceCounts = useMemo(() => {
     const counts: Record<string, number> = {};
     for (const b of PRICE_BUCKETS) {
-      counts[b.id] = baseList.filter((p) => p.price >= b.min && p.price <= b.max).length;
+      counts[b.id] = baseList.filter((p) => {
+        const price = Number(p.price) || 0;
+        return price >= b.min && price <= b.max;
+      }).length;
     }
     return counts;
   }, [baseList]);
 
   const filtered = useMemo(() => {
-    let list = baseList.filter((p) => p.price >= activeBucket.min && p.price <= activeBucket.max);
+    let list = baseList.filter((p) => {
+      const price = Number(p.price) || 0;
+      return price >= activeBucket.min && price <= activeBucket.max;
+    });
     if (sort === "featured") list = featuredOrder(list);
-    if (sort === "price-asc") list = [...list].sort((a, b) => a.price - b.price);
-    if (sort === "price-desc") list = [...list].sort((a, b) => b.price - a.price);
+    if (sort === "price-asc") {
+      list = [...list].sort((a, b) => {
+        const pa = Number(a.price) || 0;
+        const pb = Number(b.price) || 0;
+        if (pa <= 0 && pb > 0) return 1;
+        if (pb <= 0 && pa > 0) return -1;
+        return pa - pb;
+      });
+    }
+    if (sort === "price-desc") {
+      list = [...list].sort((a, b) => {
+        const pa = Number(a.price) || 0;
+        const pb = Number(b.price) || 0;
+        return pb - pa;
+      });
+    }
     return list;
   }, [baseList, activeBucket, sort]);
 
@@ -330,8 +358,8 @@ function ShopPage() {
         {/* Product grid */}
         {paginatedResults.length > 0 ? (
           <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {paginatedResults.map((p) => (
-              <div key={p.slug} className="reveal">
+            {paginatedResults.map((p, idx) => (
+              <div key={`${p.id || p.slug}-${idx}`} className="reveal">
                 <ProductCard product={p} showCategory={activeCategory === "all"} />
               </div>
             ))}
@@ -393,11 +421,10 @@ function ShopPage() {
                     type="button"
                     onClick={() => goToPage(pNum)}
                     aria-current={isCurrent ? "page" : undefined}
-                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${
-                      isCurrent
-                        ? "bg-foreground text-background shadow-soft"
-                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
-                    }`}
+                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${isCurrent
+                      ? "bg-foreground text-background shadow-soft"
+                      : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
+                      }`}
                   >
                     {fmt(pNum)}
                   </button>

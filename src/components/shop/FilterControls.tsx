@@ -1,6 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Check, ChevronDown } from "lucide-react";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 const useIsoLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
@@ -112,9 +117,14 @@ export function MenuSelect({
   const current = options.find((o) => o.value === value) ?? options[0]!;
   const active = value !== defaultValue;
 
+  const select = (val: string) => {
+    onChange(val);
+    setOpen(false);
+  };
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger asChild>
+    <DropdownMenu open={open} onOpenChange={setOpen}>
+      <DropdownMenuTrigger asChild>
         <button
           type="button"
           className={`group inline-flex h-12 min-w-0 flex-1 items-center justify-between gap-3 rounded-full px-5 text-[15px] transition-[background-color,box-shadow] duration-500 md:flex-none ${
@@ -134,8 +144,8 @@ export function MenuSelect({
             aria-hidden
           />
         </button>
-      </PopoverTrigger>
-      <PopoverContent
+      </DropdownMenuTrigger>
+      <DropdownMenuContent
         align="end"
         sideOffset={10}
         className="w-72 rounded-[1.5rem] border-0 bg-popover p-2 shadow-lift ring-1 ring-foreground/[0.06]"
@@ -145,16 +155,11 @@ export function MenuSelect({
           {options.map((o) => {
             const selected = o.value === value;
             return (
-              <button
+              <DropdownMenuItem
                 key={o.value}
-                type="button"
-                role="option"
-                aria-selected={selected}
-                onClick={() => {
-                  onChange(o.value);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center justify-between gap-3 rounded-[1rem] px-4 py-3 text-left text-[15px] transition-colors duration-300 ${
+                onSelect={() => select(o.value)}
+                onClick={() => select(o.value)}
+                className={`flex w-full cursor-pointer items-center justify-between gap-3 rounded-[1rem] px-4 py-3 text-left text-[15px] outline-none transition-colors duration-300 ${
                   selected ? "bg-primary/[0.08] font-medium text-primary" : "text-foreground hover:bg-foreground/[0.04]"
                 }`}
               >
@@ -165,11 +170,11 @@ export function MenuSelect({
                   )}
                   {selected && <Check className="size-4" strokeWidth={2} aria-hidden />}
                 </span>
-              </button>
+              </DropdownMenuItem>
             );
           })}
         </div>
-      </PopoverContent>
-    </Popover>
+      </DropdownMenuContent>
+    </DropdownMenu>
   );
 }

@@ -7,7 +7,6 @@ import { GoogleReviewsSection } from "@/components/home/GoogleReviewsSection";
 import { ProductCard } from "@/components/ProductCard";
 import { ArrowChip, ctaOnDark, ctaPrimary } from "@/components/Cta";
 import { AutoVideo } from "@/components/AutoVideo";
-import { CountUp } from "@/components/CountUp";
 import { useStoreCategories, type Product } from "@/data/products";
 import { displayCategoryName } from "@/lib/format";
 import esp32Image from "@/assets/p/esp32.jpg";
@@ -146,7 +145,6 @@ export function HomePage({ products }: { products: Product[] }) {
   }, [products]);
 
   const showcase = useMemo(() => pickShowcase(products, 12), [products]);
-  const categoryCount = categories.filter((c) => (counts.get(c.slug) ?? 0) > 0).length;
 
   const scrollRail = (dir: 1 | -1) => {
     const el = railRef.current;
@@ -265,7 +263,7 @@ export function HomePage({ products }: { products: Product[] }) {
           >
             {showcase.map((p, i) => (
               <div
-                key={p.slug}
+                key={`${p.id || p.slug}-${i}`}
                 className="reveal w-[16.5rem] shrink-0 snap-start sm:w-[18.5rem]"
                 style={{ ["--reveal-delay" as string]: `${Math.min(i, 5) * 70}ms` }}
               >
@@ -289,38 +287,21 @@ export function HomePage({ products }: { products: Product[] }) {
 
       <PromoBanners />
 
-      {/* Numbers band: navy for authority, cyan as the live signal */}
-      <section className="px-3 pt-20 sm:px-6 sm:pt-28" aria-label="About the store">
-        <div className="reveal relative isolate mx-auto max-w-[105rem] overflow-hidden rounded-[2.5rem] bg-ink px-7 py-14 text-ink-foreground sm:px-14 sm:py-20">
+      {/* Brand value statement banner with responsive typography & spacing */}
+      <section className="px-3 pt-16 sm:px-6 sm:pt-24 lg:pt-28" aria-label="About the store">
+        <div className="reveal relative isolate mx-auto max-w-[105rem] overflow-hidden rounded-[2rem] bg-ink px-6 py-12 text-ink-foreground sm:rounded-[2.5rem] sm:px-12 sm:py-16 lg:px-16 lg:py-20">
           <span
             className="absolute -right-32 -top-40 -z-10 size-[34rem] rounded-full bg-[radial-gradient(closest-side,oklch(0.57_0.185_254/0.35),transparent)]"
             aria-hidden
           />
-          <p className="max-w-[30ch] text-[clamp(1.9rem,4vw,3.25rem)] font-semibold leading-[1.08] tracking-[-0.04em] text-white">
-            One shop for the whole build.{" "}
-            <span className="text-ink-foreground/45">
+          <div className="max-w-4xl">
+            <h2 className="text-[clamp(1.75rem,3.8vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.04em] text-white">
+              One shop for the whole build.
+            </h2>
+            <p className="mt-4 max-w-[48ch] text-[clamp(1rem,1.8vw,1.25rem)] leading-relaxed text-ink-foreground/60 sm:mt-5">
               From a single resistor to a full repair bench, packed in Colombo and delivered anywhere on the island.
-            </span>
-          </p>
-
-          <dl className="mt-14 grid gap-10 border-t border-white/10 pt-10 sm:grid-cols-3 sm:gap-8">
-            {[
-              { node: <CountUp value={products.length} />, label: "Items in stock right now" },
-              { node: <CountUp value={categoryCount} durationMs={900} />, label: "Departments, from components to TV gear" },
-              { node: <CountUp value={15000} prefix="LKR " />, label: "Spend this much and delivery is free" },
-            ].map((s, i) => (
-              <div key={s.label} className="reveal" style={{ ["--reveal-delay" as string]: `${i * 110}ms` }}>
-                <dt className="sr-only">{s.label}</dt>
-                <dd className="text-[clamp(2.5rem,4.6vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] tabular text-white">
-                  {s.node}
-                </dd>
-                <dd className="mt-4 flex max-w-[26ch] items-start gap-2.5 text-[15px] leading-relaxed text-ink-muted">
-                  <span className="mt-[0.7em] h-px w-5 shrink-0 bg-signal" aria-hidden />
-                  {s.label}
-                </dd>
-              </div>
-            ))}
-          </dl>
+            </p>
+          </div>
         </div>
       </section>
 

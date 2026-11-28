@@ -348,8 +348,8 @@ function ProductPage() {
             </div>
 
             <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
-              {related.map((p) => (
-                <div key={p.slug} className="reveal">
+              {related.map((p, idx) => (
+                <div key={`${p.id || p.slug}-${idx}`} className="reveal">
                   <ProductCard product={p} showCategory={false} />
                 </div>
               ))}
