@@ -138,12 +138,6 @@ export function HomePage({ products }: { products: Product[] }) {
   const categories = useStoreCategories();
   const railRef = useRef<HTMLDivElement>(null);
 
-  const counts = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const p of products) map.set(p.category, (map.get(p.category) ?? 0) + 1);
-    return map;
-  }, [products]);
-
   const showcase = useMemo(() => pickShowcase(products, 12), [products]);
 
   const scrollRail = (dir: 1 | -1) => {
@@ -175,7 +169,6 @@ export function HomePage({ products }: { products: Product[] }) {
             {tiles.map((t, i) => {
               const cat = categories.find((c) => c.slug === t.slug);
               const name = displayCategoryName(cat?.name ?? t.slug.replace(/-/g, " "));
-              const count = counts.get(t.slug) ?? 0;
               return (
                 <Link
                   key={t.slug}
@@ -203,9 +196,9 @@ export function HomePage({ products }: { products: Product[] }) {
                       <p className={`mt-2 max-w-[26ch] text-[15px] leading-relaxed ${t.dark ? "text-white/70" : "text-foreground/60"}`}>
                         {t.copy}
                       </p>
-                      <p className={`mt-4 inline-flex items-center gap-2 text-[13px] tabular ${t.dark ? "text-white/70" : "text-foreground/55"}`}>
+                      <p className={`mt-4 inline-flex items-center gap-2 text-[13px] ${t.dark ? "text-white/70" : "text-foreground/55"}`}>
                         <span className="size-1.5 rounded-full bg-success" aria-hidden />
-                        {count.toLocaleString("en-LK")} in stock
+                        In stock
                       </p>
                     </div>
                     <span
@@ -263,7 +256,7 @@ export function HomePage({ products }: { products: Product[] }) {
           >
             {showcase.map((p, i) => (
               <div
-                key={`${p.id || p.slug}-${i}`}
+                key={`${p.slug}-${i}`}
                 className="reveal w-[16.5rem] shrink-0 snap-start sm:w-[18.5rem]"
                 style={{ ["--reveal-delay" as string]: `${Math.min(i, 5) * 70}ms` }}
               >
@@ -275,7 +268,7 @@ export function HomePage({ products }: { products: Product[] }) {
               className="group flex w-[16.5rem] shrink-0 snap-start flex-col justify-end rounded-[1.75rem] bg-primary p-8 text-primary-foreground transition-colors duration-500 hover:bg-primary-dark sm:w-[18.5rem]"
             >
               <span className="text-2xl font-semibold leading-tight tracking-tight">
-                See all {products.length.toLocaleString("en-LK")} products
+                See all products
               </span>
               <span className="mt-6 grid size-11 place-items-center rounded-full bg-white/15 transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:translate-x-1">
                 <ArrowRight className="size-5" strokeWidth={1.5} />

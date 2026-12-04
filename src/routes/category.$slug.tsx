@@ -1,8 +1,9 @@
 import { createFileRoute, Link, notFound } from "@tanstack/react-router";
-import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight } from "lucide-react";
+import { ArrowRight, ChevronDown } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
 import { ArrowChip, ctaPrimary, ctaSecondary } from "@/components/Cta";
+import { ProductFeedFooter, useProgressiveFeed } from "@/components/shop/ProductFeedControls";
 import {
   getCategory,
   productsByCategory,
@@ -58,16 +59,9 @@ export const Route = createFileRoute("/category/$slug")({
 
 import { useMemo, useState } from "react";
 
-const PAGE_SIZE = 32;
-
 type Sort = "featured" | "price-asc" | "price-desc";
 
-const fmt = (n: number) => n.toLocaleString("en-LK");
-
 const wrap = "mx-auto max-w-[105rem] px-4 sm:px-6";
-
-const roundButton =
-  "grid size-12 shrink-0 place-items-center rounded-full bg-surface text-foreground shadow-soft ring-1 ring-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-35";
 
 /** Spans for the "Other categories" grid (6 columns on desktop) so no row is left with a hole. */
 function tileSpan(index: number, total: number): string {
@@ -84,7 +78,6 @@ function CategoryPage() {
   useState(() => liveProducts && registerLiveProducts(liveProducts));
   const categories = useStoreCategories();
   const [sort, setSort] = useState<Sort>("featured");
-  const [page, setPage] = useState<number>(1);
 
   const allCategoryProducts = useMemo(() => {
     const raw =
@@ -96,31 +89,43 @@ function CategoryPage() {
 
   const sortedProducts = useMemo(() => {
     let list = sort === "featured" ? featuredOrder(allCategoryProducts) : [...allCategoryProducts];
-    if (sort === "price-asc") list.sort((a, b) => a.price - b.price);
-    if (sort === "price-desc") list.sort((a, b) => b.price - a.price);
+    if (sort === "price-asc") {
+      list.sort((a, b) => {
+        const pa = Number(a.price) || 0;
+        const pb = Number(b.price) || 0;
+        if (pa <= 0 && pb > 0) return 1;
+        if (pb <= 0 && pa > 0) return -1;
+        return pa - pb;
+      });
+    }
+    if (sort === "price-desc") {
+      list.sort((a, b) => {
+        const pa = Number(a.price) || 0;
+        const pb = Number(b.price) || 0;
+        return pb - pa;
+      });
+    }
     return list;
   }, [allCategoryProducts, sort]);
 
-  const totalPages = Math.max(1, Math.ceil(sortedProducts.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
+  const {
+    visibleCount,
+    hasMore,
+    canAutoLoad,
+    reachedCap,
+    sentinelRef,
+    showMore,
+  } = useProgressiveFeed(sortedProducts.length, `${category.slug}|${sort}`);
 
-  const paginatedProducts = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return sortedProducts.slice(start, start + PAGE_SIZE);
-  }, [sortedProducts, currentPage]);
+  const visibleProducts = useMemo(
+    () => sortedProducts.slice(0, visibleCount),
+    [sortedProducts, visibleCount]
+  );
 
   const handleSortChange = (newSort: Sort) => {
     setSort(newSort);
-    setPage(1);
   };
 
-  const goToPage = (n: number) => {
-    setPage(n);
-    window.scrollTo({ top: 0, behavior: "smooth" });
-  };
-
-  const firstShown = sortedProducts.length === 0 ? 0 : (currentPage - 1) * PAGE_SIZE + 1;
-  const lastShown = Math.min(currentPage * PAGE_SIZE, sortedProducts.length);
   const name = displayCategoryName(category.name);
   const otherCategories = categories.filter((c) => c.slug !== category.slug);
 
@@ -167,29 +172,16 @@ function CategoryPage() {
           </p>
         )}
         <p className="animate-rise mt-5 text-[15px] text-muted-foreground" style={{ animationDelay: "200ms" }}>
-          <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span> items in stock
+          In stock and priced in Sri Lankan rupees.
         </p>
       </header>
 
       <div className={`${wrap} pt-10 sm:pt-14`}>
         {/* Toolbar */}
         <div
-          className="animate-rise flex flex-wrap items-center justify-between gap-x-6 gap-y-4"
+          className="animate-rise flex items-center justify-end gap-4"
           style={{ animationDelay: "260ms" }}
         >
-          <p className="text-[15px] text-muted-foreground">
-            {sortedProducts.length > PAGE_SIZE ? (
-              <>
-                Showing <span className="font-medium tabular text-foreground">{fmt(firstShown)}</span> to{" "}
-                <span className="font-medium tabular text-foreground">{fmt(lastShown)}</span> of{" "}
-                <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span>
-              </>
-            ) : (
-              <>
-                Showing all <span className="font-medium tabular text-foreground">{fmt(sortedProducts.length)}</span>
-              </>
-            )}
-          </p>
 
           <div className="flex items-center gap-3">
             <label htmlFor="category-sort" className="hidden text-[15px] text-muted-foreground sm:inline">
@@ -216,10 +208,10 @@ function CategoryPage() {
         </div>
 
         {/* Product grid */}
-        {paginatedProducts.length > 0 ? (
+        {visibleProducts.length > 0 ? (
           <div className="mt-8 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {paginatedProducts.map((p, idx) => (
-              <div key={`${p.id || p.slug}-${idx}`} className="reveal">
+            {visibleProducts.map((p, idx) => (
+              <div key={`${p.slug}-${idx}`} className="reveal">
                 <ProductCard product={p} showCategory={false} />
               </div>
             ))}
@@ -239,72 +231,13 @@ function CategoryPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-3 sm:mt-14">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-              aria-label="Previous page"
-              className={roundButton}
-            >
-              <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
-            </button>
-
-            <p className="px-4 text-[15px] text-muted-foreground sm:hidden">
-              Page <span className="font-medium tabular text-foreground">{currentPage}</span> of{" "}
-              <span className="tabular">{fmt(totalPages)}</span>
-            </p>
-
-            <div className="hidden items-center gap-1.5 px-2 sm:flex">
-              {[...Array(totalPages)].map((_, i) => {
-                const pNum = i + 1;
-                if (
-                  totalPages > 6 &&
-                  pNum !== 1 &&
-                  pNum !== totalPages &&
-                  Math.abs(pNum - currentPage) > 1
-                ) {
-                  if (pNum === 2 || pNum === totalPages - 1) {
-                    return (
-                      <span key={pNum} className="px-1.5 text-[15px] text-muted-foreground" aria-hidden>
-                        ...
-                      </span>
-                    );
-                  }
-                  return null;
-                }
-                const isCurrent = currentPage === pNum;
-                return (
-                  <button
-                    key={pNum}
-                    type="button"
-                    onClick={() => goToPage(pNum)}
-                    aria-current={isCurrent ? "page" : undefined}
-                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${
-                      isCurrent
-                        ? "bg-foreground text-background shadow-soft"
-                        : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
-                    }`}
-                  >
-                    {fmt(pNum)}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-              aria-label="Next page"
-              className={roundButton}
-            >
-              <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
-            </button>
-          </nav>
-        )}
+        <ProductFeedFooter
+          hasMore={hasMore}
+          canAutoLoad={canAutoLoad}
+          reachedCap={reachedCap}
+          sentinelRef={sentinelRef}
+          onShowMore={showMore}
+        />
 
         {/* Other categories */}
         {otherCategories.length > 0 && (

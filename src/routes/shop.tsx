@@ -1,9 +1,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowUpDown, ChevronLeft, ChevronRight, Search, Wallet, X } from "lucide-react";
+import { ArrowUpDown, Search, Wallet, X } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
 import { MenuSelect, SegmentedControl } from "@/components/shop/FilterControls";
+import { ProductFeedFooter, useProgressiveFeed } from "@/components/shop/ProductFeedControls";
 import { ctaSecondary } from "@/components/Cta";
 import {
   products as defaultFallbackProducts,
@@ -68,8 +69,6 @@ export const Route = createFileRoute("/shop")({
   component: ShopPage,
 });
 
-const PAGE_SIZE = 32;
-
 const PRICE_BUCKETS = [
   { id: "all", label: "Any price", min: 0, max: Infinity },
   { id: "under-1k", label: "Under LKR 1,000", min: 0, max: 1000 },
@@ -80,12 +79,7 @@ const PRICE_BUCKETS = [
 
 const DEFAULT_BUCKET = PRICE_BUCKETS[0]!;
 
-const fmt = (n: number) => n.toLocaleString("en-LK");
-
 const wrap = "mx-auto max-w-[105rem] px-4 sm:px-6";
-
-const roundButton =
-  "grid size-12 shrink-0 place-items-center rounded-full bg-surface text-foreground shadow-soft ring-1 ring-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] hover:scale-105 active:scale-95 disabled:pointer-events-none disabled:opacity-35";
 
 
 function ShopPage() {
@@ -105,41 +99,27 @@ function ShopPage() {
   const [activeCategory, setActiveCategory] = useState<string>(searchParams.category || "all");
   const [sort, setSort] = useState<Sort>(searchParams.sort || "featured");
   const [priceBucket, setPriceBucket] = useState<string>(searchParams.priceRange || "all");
-  const [page, setPage] = useState(1);
 
   // Sync state if URL search query or filters change (e.g. from Header search bar or navigation)
   useEffect(() => {
     if (searchParams.q !== undefined && searchParams.q !== query) {
       setQuery(searchParams.q);
-      setPage(1);
     }
     if (searchParams.category !== undefined && searchParams.category !== activeCategory) {
       setActiveCategory(searchParams.category);
-      setPage(1);
     }
     if (searchParams.sort !== undefined && searchParams.sort !== sort) {
       setSort(searchParams.sort);
-      setPage(1);
     }
     if (searchParams.priceRange !== undefined && searchParams.priceRange !== priceBucket) {
       setPriceBucket(searchParams.priceRange);
-      setPage(1);
     }
   }, [searchParams.q, searchParams.category, searchParams.sort, searchParams.priceRange]);
 
-  // Compute category product counts
-  const categoryCounts = useMemo(() => {
-    const counts: Record<string, number> = { all: allProducts.length };
-    for (const cat of categories) {
-      counts[cat.slug] = allProducts.filter((p) => p.category === cat.slug).length;
-    }
-    return counts;
-  }, [allProducts, categories]);
-
   // Hide empty categories from the facet list, unless one is the active selection
   const facetCategories = useMemo(
-    () => categories.filter((c) => (categoryCounts[c.slug] ?? 0) > 0 || c.slug === activeCategory),
-    [categories, categoryCounts, activeCategory]
+    () => categories.filter((c) => c.slug === activeCategory || allProducts.some((p) => p.category === c.slug)),
+    [categories, allProducts, activeCategory]
   );
 
   const activeBucket = useMemo(
@@ -160,17 +140,6 @@ function ShopPage() {
       );
     });
   }, [allProducts, query, activeCategory]);
-
-  const priceCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const b of PRICE_BUCKETS) {
-      counts[b.id] = baseList.filter((p) => {
-        const price = Number(p.price) || 0;
-        return price >= b.min && price <= b.max;
-      }).length;
-    }
-    return counts;
-  }, [baseList]);
 
   const filtered = useMemo(() => {
     let list = baseList.filter((p) => {
@@ -197,27 +166,28 @@ function ShopPage() {
     return list;
   }, [baseList, activeBucket, sort]);
 
-  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
+  const resetKey = `${activeCategory}|${priceBucket}|${sort}|${query}`;
+  const {
+    visibleCount,
+    hasMore,
+    canAutoLoad,
+    reachedCap,
+    sentinelRef,
+    showMore,
+  } = useProgressiveFeed(filtered.length, resetKey);
 
-  const paginatedResults = useMemo(() => {
-    const start = (currentPage - 1) * PAGE_SIZE;
-    return filtered.slice(start, start + PAGE_SIZE);
-  }, [filtered, currentPage]);
+  const visibleResults = useMemo(() => filtered.slice(0, visibleCount), [filtered, visibleCount]);
 
   const handleCategoryChange = (catSlug: string) => {
     setActiveCategory(catSlug);
-    setPage(1);
   };
 
   const handlePriceChange = (bucketId: string) => {
     setPriceBucket(bucketId);
-    setPage(1);
   };
 
   const handleQueryChange = (val: string) => {
     setQuery(val);
-    setPage(1);
   };
 
   const resetAllFilters = () => {
@@ -225,19 +195,12 @@ function ShopPage() {
     setActiveCategory("all");
     setPriceBucket("all");
     setSort("featured");
-    setPage(1);
-  };
-
-  const goToPage = (n: number) => {
-    setPage(n);
-    window.scrollTo({ top: 0, behavior: "smooth" });
   };
 
   const activeCategoryName = displayCategoryName(categories.find((c) => c.slug === activeCategory)?.name);
   const activeFilterCount =
     (activeCategory !== "all" ? 1 : 0) + (priceBucket !== "all" ? 1 : 0) + (query.trim() !== "" ? 1 : 0);
   const hasActiveFilters = activeFilterCount > 0 || sort !== "featured";
-  const headerCount = activeCategory === "all" ? allProducts.length : (categoryCounts[activeCategory] ?? 0);
 
   return (
     <SiteLayout>
@@ -250,8 +213,7 @@ function ShopPage() {
           className="animate-rise mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground"
           style={{ animationDelay: "80ms" }}
         >
-          <span className="font-medium tabular text-foreground">{fmt(headerCount)}</span> items in stock, priced in
-          rupees and updated from our store inventory.
+          Genuine stock priced in rupees and updated from our store inventory.
         </p>
 
       </header>
@@ -299,7 +261,6 @@ function ShopPage() {
                   options={PRICE_BUCKETS.map((b) => ({
                     value: b.id,
                     label: b.label,
-                    meta: b.id === "all" ? undefined : fmt(priceCounts[b.id] ?? 0),
                   }))}
                 />
                 <MenuSelect
@@ -309,7 +270,6 @@ function ShopPage() {
                   defaultValue="featured"
                   onChange={(v) => {
                     setSort(v as Sort);
-                    setPage(1);
                   }}
                   options={[
                     { value: "featured", label: "Featured" },
@@ -325,11 +285,10 @@ function ShopPage() {
                 value={activeCategory}
                 onChange={handleCategoryChange}
                 items={[
-                  { value: "all", label: "All", count: categoryCounts["all"] ?? 0 },
+                  { value: "all", label: "All" },
                   ...facetCategories.map((c) => ({
                     value: c.slug,
                     label: displayCategoryName(c.name),
-                    count: categoryCounts[c.slug] ?? 0,
                   })),
                 ]}
               />
@@ -337,13 +296,8 @@ function ShopPage() {
           </div>
         </div>
 
-        {/* Result line */}
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-2">
-          <p className="text-[15px] text-muted-foreground">
-            Showing <span className="font-medium tabular text-foreground">{fmt(paginatedResults.length)}</span> of{" "}
-            <span className="font-medium tabular text-foreground">{fmt(filtered.length)}</span>
-          </p>
-          {hasActiveFilters && (
+        {hasActiveFilters && (
+          <div className="mt-6 flex justify-end px-2">
             <button
               type="button"
               onClick={resetAllFilters}
@@ -352,14 +306,14 @@ function ShopPage() {
               <X className="size-3.5" strokeWidth={2} aria-hidden />
               Clear filters
             </button>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Product grid */}
-        {paginatedResults.length > 0 ? (
+        {visibleResults.length > 0 ? (
           <div className="mt-6 grid grid-cols-2 gap-4 sm:gap-5 md:grid-cols-3 xl:grid-cols-4">
-            {paginatedResults.map((p, idx) => (
-              <div key={`${p.id || p.slug}-${idx}`} className="reveal">
+            {visibleResults.map((p, idx) => (
+              <div key={`${p.slug}-${idx}`} className="reveal">
                 <ProductCard product={p} showCategory={activeCategory === "all"} />
               </div>
             ))}
@@ -378,71 +332,13 @@ function ShopPage() {
           </div>
         )}
 
-        {/* Pagination */}
-        {totalPages > 1 && (
-          <nav aria-label="Pagination" className="mt-12 flex items-center justify-center gap-3 sm:mt-14">
-            <button
-              type="button"
-              disabled={currentPage <= 1}
-              onClick={() => goToPage(Math.max(1, currentPage - 1))}
-              aria-label="Previous page"
-              className={roundButton}
-            >
-              <ChevronLeft className="size-5" strokeWidth={1.5} aria-hidden />
-            </button>
-
-            <p className="px-4 text-[15px] text-muted-foreground sm:hidden">
-              Page <span className="font-medium tabular text-foreground">{currentPage}</span> of{" "}
-              <span className="tabular">{fmt(totalPages)}</span>
-            </p>
-
-            <div className="hidden items-center gap-1.5 px-2 sm:flex">
-              {[...Array(totalPages)].map((_, i) => {
-                const pNum = i + 1;
-                if (
-                  totalPages > 6 &&
-                  pNum !== 1 &&
-                  pNum !== totalPages &&
-                  Math.abs(pNum - currentPage) > 1
-                ) {
-                  if (pNum === 2 || pNum === totalPages - 1) {
-                    return (
-                      <span key={pNum} className="px-1.5 text-[15px] text-muted-foreground" aria-hidden>
-                        ...
-                      </span>
-                    );
-                  }
-                  return null;
-                }
-                const isCurrent = pNum === currentPage;
-                return (
-                  <button
-                    key={pNum}
-                    type="button"
-                    onClick={() => goToPage(pNum)}
-                    aria-current={isCurrent ? "page" : undefined}
-                    className={`h-11 min-w-11 rounded-full px-3 text-[15px] font-medium tabular transition-colors duration-500 ease-[var(--ease-out-expo)] ${isCurrent
-                      ? "bg-foreground text-background shadow-soft"
-                      : "text-muted-foreground hover:bg-foreground/[0.05] hover:text-foreground"
-                      }`}
-                  >
-                    {fmt(pNum)}
-                  </button>
-                );
-              })}
-            </div>
-
-            <button
-              type="button"
-              disabled={currentPage >= totalPages}
-              onClick={() => goToPage(Math.min(totalPages, currentPage + 1))}
-              aria-label="Next page"
-              className={roundButton}
-            >
-              <ChevronRight className="size-5" strokeWidth={1.5} aria-hidden />
-            </button>
-          </nav>
-        )}
+        <ProductFeedFooter
+          hasMore={hasMore}
+          canAutoLoad={canAutoLoad}
+          reachedCap={reachedCap}
+          sentinelRef={sentinelRef}
+          onShowMore={showMore}
+        />
       </div>
     </SiteLayout>
   );
