@@ -7,7 +7,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { fetchInTouchAllProducts } from "./intouch-api";
+import { fetchInTouchAllProducts, pushOrderToPos } from "./intouch-api";
 
 export * from "./catalog-types";
 import {
@@ -953,6 +953,9 @@ export function createOrder(data: {
 
   store.orders.unshift(newOrder); // Newest orders first
   saveCatalogStore(store);
+
+  // Fire-and-forget: notify the POS without blocking checkout
+  void pushOrderToPos(newOrder);
 
   return newOrder;
 }

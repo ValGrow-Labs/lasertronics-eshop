@@ -437,3 +437,33 @@ export function mapInTouchProductToStoreProduct(
     stock: catalogOverride?.stock ?? computedStock,
   };
 }
+
+/**
+ * Push a newly created e-shop order to the POS via webhook.
+ * Configured with POS_ORDER_WEBHOOK_URL and POS_OUTBOUND_SECRET (server-only env).
+ * Never throws: failures are logged so checkout is never blocked.
+ */
+export async function pushOrderToPos(order: unknown): Promise<void> {
+  const url = process.env["POS_ORDER_WEBHOOK_URL"];
+  if (!url) return;
+
+  const headers: Record<string, string> = { "Content-Type": "application/json" };
+  const secret = process.env["POS_OUTBOUND_SECRET"];
+  if (secret) headers["x-webhook-secret"] = secret;
+  const body = JSON.stringify({ event: "order.created", order });
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url, {
+        method: "POST",
+        headers,
+        body,
+        signal: AbortSignal.timeout(8000),
+      });
+      if (res.ok) return;
+      console.error(`[pos-webhook] push failed (attempt ${attempt}): HTTP ${res.status}`);
+    } catch (err) {
+      console.error(`[pos-webhook] push error (attempt ${attempt}):`, err);
+    }
+  }
+}

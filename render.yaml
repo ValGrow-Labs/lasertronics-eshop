@@ -29,3 +29,9 @@ services:
         value: 9edba68d-2fa4-4ade-b926-54a59fdbcd80
       - key: VITE_INTOUCH_CLIENT_SECRET
         value: e218b1a9-be1c-406a-abb6-d0abcadf375d
+      - key: POS_WEBHOOK_SECRET
+        sync: false
+      - key: POS_ORDER_WEBHOOK_URL
+        sync: false
+      - key: POS_OUTBOUND_SECRET
+        sync: false
