@@ -181,6 +181,7 @@ export async function fetchInTouchProductBySku(
       Accept: "application/json",
     },
     body: formParams.toString(),
+    signal: AbortSignal.timeout(15000),
   });
 
   if (!response.ok) {
@@ -440,6 +441,9 @@ export function mapInTouchProductToStoreProduct(
 
 /**
  * Push a newly created e-shop order to the POS via webhook.
+ * NOTE: the InTouch API (GatProduct / GatAllProducts only) has no order-create endpoint,
+ * so this stays disabled until POS_ORDER_WEBHOOK_URL is set. Meanwhile the POS pulls
+ * orders from GET /api/pos-orders.
  * Configured with POS_ORDER_WEBHOOK_URL and POS_OUTBOUND_SECRET (server-only env).
  * Never throws: failures are logged so checkout is never blocked.
  */

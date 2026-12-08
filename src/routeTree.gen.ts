@@ -17,6 +17,7 @@ import { Route as CheckoutRouteImport } from './routes/checkout'
 import { Route as ContactRouteImport } from './routes/contact'
 import { Route as ShopRouteImport } from './routes/shop'
 import { Route as StoreRouteImport } from './routes/store'
+import { Route as ApiPosOrdersRouteImport } from './routes/api.pos-orders'
 import { Route as ApiPosWebhookRouteImport } from './routes/api.pos-webhook'
 import { Route as CategorySlugRouteImport } from './routes/category.$slug'
 import { Route as ProductSlugRouteImport } from './routes/product.$slug'
@@ -61,6 +62,11 @@ const StoreRoute = StoreRouteImport.update({
   path: '/store',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPosOrdersRoute = ApiPosOrdersRouteImport.update({
+  id: '/api/pos-orders',
+  path: '/api/pos-orders',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPosWebhookRoute = ApiPosWebhookRouteImport.update({
   id: '/api/pos-webhook',
   path: '/api/pos-webhook',
@@ -86,6 +92,7 @@ export interface FileRoutesByFullPath {
   '/contact': typeof ContactRoute
   '/shop': typeof ShopRoute
   '/store': typeof StoreRoute
+  '/api/pos-orders': typeof ApiPosOrdersRoute
   '/api/pos-webhook': typeof ApiPosWebhookRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -99,6 +106,7 @@ export interface FileRoutesByTo {
   '/contact': typeof ContactRoute
   '/shop': typeof ShopRoute
   '/store': typeof StoreRoute
+  '/api/pos-orders': typeof ApiPosOrdersRoute
   '/api/pos-webhook': typeof ApiPosWebhookRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -113,6 +121,7 @@ export interface FileRoutesById {
   '/contact': typeof ContactRoute
   '/shop': typeof ShopRoute
   '/store': typeof StoreRoute
+  '/api/pos-orders': typeof ApiPosOrdersRoute
   '/api/pos-webhook': typeof ApiPosWebhookRoute
   '/category/$slug': typeof CategorySlugRoute
   '/product/$slug': typeof ProductSlugRoute
@@ -128,6 +137,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/shop'
     | '/store'
+    | '/api/pos-orders'
     | '/api/pos-webhook'
     | '/category/$slug'
     | '/product/$slug'
@@ -141,6 +151,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/shop'
     | '/store'
+    | '/api/pos-orders'
     | '/api/pos-webhook'
     | '/category/$slug'
     | '/product/$slug'
@@ -154,6 +165,7 @@ export interface FileRouteTypes {
     | '/contact'
     | '/shop'
     | '/store'
+    | '/api/pos-orders'
     | '/api/pos-webhook'
     | '/category/$slug'
     | '/product/$slug'
@@ -168,6 +180,7 @@ export interface RootRouteChildren {
   ContactRoute: typeof ContactRoute
   ShopRoute: typeof ShopRoute
   StoreRoute: typeof StoreRoute
+  ApiPosOrdersRoute: typeof ApiPosOrdersRoute
   ApiPosWebhookRoute: typeof ApiPosWebhookRoute
   CategorySlugRoute: typeof CategorySlugRoute
   ProductSlugRoute: typeof ProductSlugRoute
@@ -231,6 +244,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof StoreRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/pos-orders': {
+      id: '/api/pos-orders'
+      path: '/api/pos-orders'
+      fullPath: '/api/pos-orders'
+      preLoaderRoute: typeof ApiPosOrdersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/pos-webhook': {
       id: '/api/pos-webhook'
       path: '/api/pos-webhook'
@@ -264,6 +284,7 @@ const rootRouteChildren: RootRouteChildren = {
   ContactRoute: ContactRoute,
   ShopRoute: ShopRoute,
   StoreRoute: StoreRoute,
+  ApiPosOrdersRoute: ApiPosOrdersRoute,
   ApiPosWebhookRoute: ApiPosWebhookRoute,
   CategorySlugRoute: CategorySlugRoute,
   ProductSlugRoute: ProductSlugRoute,

@@ -97,7 +97,7 @@ function CheckoutPage() {
     try {
       setIsSubmitting(true);
       const orderItems = items.map((it) => ({
-        sku: (it.product as any).sku || it.product.slug,
+        sku: it.product.specs?.find((s) => s.label === "SKU")?.value || it.product.slug,
         slug: it.product.slug,
         name: it.product.name,
         price: it.product.price,

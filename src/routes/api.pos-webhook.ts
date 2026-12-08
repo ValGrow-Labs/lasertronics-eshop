@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { timingSafeEqual } from "node:crypto";
 import { loadCatalogStore, updateOrderStatus } from "@/lib/catalog-store";
 import type { OrderStatus } from "@/lib/catalog-types";
+import { jsonResponse as json, verifyPosSecret } from "@/lib/pos-auth";
 
 const VALID_STATUSES: OrderStatus[] = [
   "pending",
@@ -11,29 +11,12 @@ const VALID_STATUSES: OrderStatus[] = [
   "cancelled",
 ];
 
-function json(body: unknown, status = 200) {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { "Content-Type": "application/json" },
-  });
-}
-
-function secretMatches(provided: string | null, expected: string): boolean {
-  if (!provided) return false;
-  const a = Buffer.from(provided);
-  const b = Buffer.from(expected);
-  return a.length === b.length && timingSafeEqual(a, b);
-}
-
 export const Route = createFileRoute("/api/pos-webhook")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const expected = process.env["POS_WEBHOOK_SECRET"];
-        if (!expected) return json({ error: "Webhook not configured" }, 500);
-        if (!secretMatches(request.headers.get("x-webhook-secret"), expected)) {
-          return json({ error: "Unauthorized" }, 401);
-        }
+        const denied = verifyPosSecret(request);
+        if (denied) return denied;
 
         let payload: { event?: string; orderId?: string; status?: string };
         try {
