@@ -470,6 +470,37 @@ function getDbFilePath(): string {
 }
 
 /**
+ * Optional separate file for orders (set ORDERS_DB_PATH to a persistent volume path).
+ * When unset, orders stay inside catalog-db.json (legacy behaviour).
+ */
+function getOrdersFilePath(): string | null {
+  const p = typeof process !== "undefined" ? process.env["ORDERS_DB_PATH"] : undefined;
+  return p && p.trim() !== "" && path && typeof path.resolve === "function" ? path.resolve(p) : null;
+}
+
+function readOrdersFile(filePath: string): OrderRecord[] | null {
+  try {
+    if (fs.existsSync(filePath)) {
+      const parsed = JSON.parse(fs.readFileSync(filePath, "utf-8"));
+      if (Array.isArray(parsed)) return parsed as OrderRecord[];
+    }
+  } catch (err) {
+    console.warn("Could not read orders file:", err);
+  }
+  return null;
+}
+
+function writeOrdersFile(filePath: string, orders: OrderRecord[]): void {
+  try {
+    const dir = path.dirname(filePath);
+    if (!fs.existsSync(dir)) fs.mkdirSync(dir, { recursive: true });
+    fs.writeFileSync(filePath, JSON.stringify(orders, null, 2), "utf-8");
+  } catch (err) {
+    console.warn("Could not write orders file:", err);
+  }
+}
+
+/**
  * Load or initialize catalog data from storage
  */
 export function loadCatalogStore(): CatalogData {
@@ -492,6 +523,16 @@ export function loadCatalogStore(): CatalogData {
       const parsed = JSON.parse(raw) as CatalogData;
       if (parsed && Array.isArray(parsed.categories) && Array.isArray(parsed.products) && parsed.products.length > 0) {
         parsed.orders = Array.isArray(parsed.orders) ? parsed.orders : [];
+        const ordersPath = getOrdersFilePath();
+        if (ordersPath) {
+          const stored = readOrdersFile(ordersPath);
+          if (stored) {
+            parsed.orders = stored;
+          } else if (parsed.orders.length > 0) {
+            // First run with a separate orders file: migrate existing orders
+            writeOrdersFile(ordersPath, parsed.orders);
+          }
+        }
         memoryStore = parsed;
         lastDiskMtime = mtime;
         return memoryStore;
@@ -531,7 +572,13 @@ export function saveCatalogStore(data: CatalogData): void {
       if (!fs.existsSync(dir)) {
         fs.mkdirSync(dir, { recursive: true });
       }
-      fs.writeFileSync(dbPath, JSON.stringify(memoryStore, null, 2), "utf-8");
+      const ordersPath = getOrdersFilePath();
+      if (ordersPath) {
+        writeOrdersFile(ordersPath, memoryStore.orders ?? []);
+        fs.writeFileSync(dbPath, JSON.stringify({ ...memoryStore, orders: [] }, null, 2), "utf-8");
+      } else {
+        fs.writeFileSync(dbPath, JSON.stringify(memoryStore, null, 2), "utf-8");
+      }
       try {
         lastDiskMtime = fs.statSync(dbPath).mtimeMs;
       } catch {}
@@ -1342,7 +1389,7 @@ export const fetchAdminCatalogFn = createServerFn({ method: "GET" }).handler(
           const raw = fs.readFileSync(dbPath, "utf-8");
           const parsed = JSON.parse(raw);
           if (parsed && Array.isArray(parsed.products) && parsed.products.length > 50) {
-            store = parsed;
+            store = { ...parsed, orders: store.orders };
             saveCatalogStore(store);
           }
         }
