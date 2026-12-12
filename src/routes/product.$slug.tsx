@@ -6,10 +6,12 @@ import { ProductCard } from "@/components/ProductCard";
 import { ctaSecondary } from "@/components/Cta";
 import { formatLKR, getCategory, getProduct, registerLiveProducts, relatedProducts } from "@/data/products";
 import { fetchProductBySlugOrSkuFn } from "@/lib/server-products";
-import { useCart } from "@/lib/cart";
+import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 import { displayCategoryName, productSku } from "@/lib/format";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { announceAdded } from "@/lib/cart-added";
+import { fmt } from "@/lib/site-content";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/product/$slug")({
   loader: async ({ params }) => {
@@ -31,10 +33,11 @@ export const Route = createFileRoute("/product/$slug")({
     if (!product) throw notFound();
     return { product };
   },
-  head: ({ loaderData }) => {
+  head: ({ loaderData, matches }) => {
+    const seo = siteContentFromMatches(matches as never).store.product.seo;
     const p = loaderData?.product;
-    const title = p ? `${p.name} | Lasertronics` : "Product | Lasertronics";
-    const desc = p?.blurb ?? "Shop genuine electronics at Lasertronics Sri Lanka.";
+    const title = p ? fmt(seo.titleTemplate, { name: p.name }) : seo.fallbackTitle;
+    const desc = p?.blurb ?? seo.fallbackDescription;
     return {
       meta: [
         { title },
@@ -68,6 +71,10 @@ function ProductPage() {
   const related = relatedProducts(product);
   const { add } = useCart();
   const navigate = useNavigate();
+  const { store } = useSiteContent();
+  const t = store.product;
+  const common = store.common;
+  const thresholdText = `LKR ${FREE_SHIPPING_THRESHOLD.toLocaleString("en-LK")}`;
   const [qty, setQty] = useState(1);
   const [imgError, setImgError] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
@@ -101,11 +108,11 @@ function ProductPage() {
           className="animate-rise flex flex-wrap items-center gap-1.5 text-[13px] text-muted-foreground"
         >
           <Link to="/" className="transition-colors duration-500 hover:text-foreground">
-            Home
+            {common.home}
           </Link>
           <ChevronRight className="size-3.5 text-muted-foreground/50" strokeWidth={1.75} aria-hidden />
           <Link to="/shop" className="transition-colors duration-500 hover:text-foreground">
-            Shop
+            {common.shop}
           </Link>
           {category && (
             <>
@@ -164,7 +171,7 @@ function ProductPage() {
               <h1 className="mt-3 text-[clamp(2rem,4vw,3.25rem)] font-semibold leading-[1.02] tracking-[-0.04em] text-foreground [overflow-wrap:anywhere]">
                 {product.name}
               </h1>
-              {sku && <p className="mt-4 font-mono text-[13px] text-muted-foreground">SKU {sku}</p>}
+              {sku && <p className="mt-4 font-mono text-[13px] text-muted-foreground">{fmt(t.skuLabel, { sku })}</p>}
 
               <div className="mt-10 flex flex-wrap items-baseline gap-x-4 gap-y-1">
                 <span className="text-3xl font-semibold tabular tracking-tight text-foreground sm:text-4xl">
@@ -182,13 +189,13 @@ function ProductPage() {
                 {stock > 0 ? (
                   stock <= 10 ? (
                     <span className="font-medium text-warning">
-                      Only <span className="tabular">{stock}</span> left in stock
+                      {fmt(t.lowStock, { stock })}
                     </span>
                   ) : (
-                    <span className="text-success">In stock</span>
+                    <span className="text-success">{t.inStock}</span>
                   )
                 ) : (
-                  <span className="text-muted-foreground">Out of stock</span>
+                  <span className="text-muted-foreground">{t.outOfStock}</span>
                 )}
               </p>
             </div>
@@ -197,11 +204,11 @@ function ProductPage() {
             <div className="animate-rise mt-10" style={{ animationDelay: "240ms" }}>
               <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
                 <label htmlFor="product-qty" className="text-[13px] font-medium text-foreground">
-                  Quantity
+                  {t.quantityLabel}
                 </label>
                 {qty > 1 && (
                   <span className="text-[13px] text-muted-foreground">
-                    Subtotal <span className="font-medium tabular text-foreground">{formatLKR(product.price * qty)}</span>
+                    {t.subtotalLabel} <span className="font-medium tabular text-foreground">{formatLKR(product.price * qty)}</span>
                   </span>
                 )}
               </div>
@@ -239,7 +246,7 @@ function ProductPage() {
                   }`}
                 >
                   {addedNotice && <Check className="size-[18px] animate-[badge-pop_0.6s_var(--ease-out-expo)]" strokeWidth={2} aria-hidden />}
-                  <span aria-live="polite">{addedNotice ? "Added to cart" : "Add to cart"}</span>
+                  <span aria-live="polite">{addedNotice ? t.addedToCart : t.addToCart}</span>
                 </button>
               </div>
               <button
@@ -251,14 +258,14 @@ function ProductPage() {
                 }}
                 className={`${bigButton} mt-3 text-foreground ring-1 ring-foreground/10 hover:bg-foreground/[0.04]`}
               >
-                Buy now
+                {t.buyNow}
               </button>
             </div>
 
             {/* Description */}
             {product.blurb && (
               <div className="reveal mt-10">
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">Overview</h2>
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.overviewTitle}</h2>
                 <p className="mt-4 max-w-[60ch] text-[17px] leading-relaxed text-muted-foreground">{product.blurb}</p>
               </div>
             )}
@@ -271,7 +278,7 @@ function ProductPage() {
             {/* Specs */}
             {specs.length > 0 && (
               <div className={`reveal ${panelClass}`}>
-                <h2 className="text-2xl font-semibold tracking-tight text-foreground">Specifications</h2>
+                <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.specsTitle}</h2>
                 <dl className="mt-6 text-[15px]">
                   {specs.map((s: { label: string; value: string }) => (
                     <div
@@ -288,16 +295,16 @@ function ProductPage() {
 
             {/* Delivery */}
             <div className={`reveal ${specs.length > 0 ? "" : "lg:col-span-2"} ${panelClass}`} style={{ ["--reveal-delay" as string]: "90ms" }}>
-              <h2 className="text-2xl font-semibold tracking-tight text-foreground">Delivery and pickup</h2>
+              <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.deliveryTitle}</h2>
               <ul className="mt-8 space-y-7">
                 <li className="flex gap-4">
                   <span className={deliveryIcon}>
                     <Truck className="size-5" strokeWidth={1.5} aria-hidden />
                   </span>
                   <span className="pt-0.5">
-                    <span className="block text-[15px] font-medium text-foreground">Island-wide delivery</span>
+                    <span className="block text-[15px] font-medium text-foreground">{t.deliveryHeading}</span>
                     <span className="mt-1 block text-[15px] leading-relaxed text-muted-foreground">
-                      Free on orders over LKR 15,000.
+                      {fmt(t.deliveryText, { threshold: thresholdText })}
                     </span>
                   </span>
                 </li>
@@ -306,9 +313,9 @@ function ProductPage() {
                     <Store className="size-5" strokeWidth={1.5} aria-hidden />
                   </span>
                   <span className="pt-0.5">
-                    <span className="block text-[15px] font-medium text-foreground">Pickup in Colombo 11</span>
+                    <span className="block text-[15px] font-medium text-foreground">{t.pickupHeading}</span>
                     <span className="mt-1 block text-[15px] leading-relaxed text-muted-foreground">
-                      91 1st Cross St. Monday to Saturday, 9 AM to 7 PM.
+                      {t.pickupText}
                     </span>
                   </span>
                 </li>
@@ -317,12 +324,12 @@ function ProductPage() {
                     <Phone className="size-5" strokeWidth={1.5} aria-hidden />
                   </span>
                   <span className="pt-0.5">
-                    <span className="block text-[15px] font-medium text-foreground">Questions or bulk orders</span>
+                    <span className="block text-[15px] font-medium text-foreground">{t.questionsTitle}</span>
                     <a
-                      href="tel:+94777882156"
+                      href={t.phoneHref}
                       className="mt-1 block text-[15px] tabular text-muted-foreground transition-colors duration-500 hover:text-primary"
                     >
-                      +94 77 788 2156
+                      {t.phoneLabel}
                     </a>
                   </span>
                 </li>
@@ -338,18 +345,18 @@ function ProductPage() {
                 id="related-heading"
                 className="max-w-[18ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground"
               >
-                More in {categoryName || "this category"}.
+                {fmt(t.moreIn, { category: categoryName || t.fallbackCategory })}
               </h2>
               {category && (
                 <Link to="/category/$slug" params={{ slug: category.slug }} className={ctaSecondary}>
-                  See all
+                  {t.seeAll}
                 </Link>
               )}
             </div>
 
             <div className="mt-14 grid grid-cols-2 gap-4 lg:grid-cols-4">
               {related.map((p, idx) => (
-                <div key={`${p.id || p.slug}-${idx}`} className="reveal">
+                <div key={`${p.slug}-${idx}`} className="reveal">
                   <ProductCard product={p} showCategory={false} />
                 </div>
               ))}

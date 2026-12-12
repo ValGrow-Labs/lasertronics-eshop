@@ -8,6 +8,7 @@ import { createServerFn } from "@tanstack/react-start";
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { fetchInTouchAllProducts, pushOrderToPos } from "./intouch-api";
+import { isAdminRequest, requireAdmin } from "./admin-auth";
 
 export * from "./catalog-types";
 import {
@@ -470,6 +471,18 @@ function getDbFilePath(): string {
 }
 
 /**
+ * Folder for admin-uploaded images. Set UPLOADS_DIR to a persistent volume path
+ * (e.g. /app/data/uploads) so uploads survive redeploys; they are served by the
+ * /uploads/* route. Defaults to public/uploads for local development.
+ */
+export function getUploadsDir(): string {
+  const fromEnv = typeof process !== "undefined" ? process.env["UPLOADS_DIR"] : undefined;
+  if (fromEnv) return path.resolve(fromEnv);
+  const cwd = typeof process !== "undefined" && typeof process.cwd === "function" ? process.cwd() : ".";
+  return path.resolve(cwd, "public", "uploads");
+}
+
+/**
  * Optional separate file for orders (set ORDERS_DB_PATH to a persistent volume path).
  * When unset, orders stay inside catalog-db.json (legacy behaviour).
  */
@@ -907,13 +920,16 @@ export function deleteMediaRecord(id: string): boolean {
 
   store.media = store.media.filter((m) => m.id !== id);
 
-  // If local file in public/uploads, try deleting
+  // If it is a locally stored upload, try deleting the file
   if (item.url.startsWith("/uploads/") && typeof window === "undefined") {
     try {
+      const name = path.basename(item.url);
       const cwd = typeof process !== "undefined" && typeof process.cwd === "function" ? process.cwd() : ".";
-      const filePath = path.resolve(cwd, "public", item.url.replace(/^\//, ""));
-      if (fs && typeof fs.existsSync === "function" && fs.existsSync(filePath)) {
-        fs.unlinkSync(filePath);
+      // Current location (UPLOADS_DIR) plus the legacy public/uploads folder.
+      for (const filePath of [path.join(getUploadsDir(), name), path.resolve(cwd, "public", "uploads", name)]) {
+        if (fs && typeof fs.existsSync === "function" && fs.existsSync(filePath)) {
+          fs.unlinkSync(filePath);
+        }
       }
     } catch (e) {
       console.warn("Could not delete file from disk:", e);
@@ -1019,8 +1035,9 @@ export function updateOrderStatus(orderId: string, status: OrderStatus): OrderRe
     throw new Error(`Order ${orderId} not found`);
   }
 
+  const current = store.orders[idx] as OrderRecord;
   const updated: OrderRecord = {
-    ...store.orders[idx],
+    ...current,
     status,
     updatedAt: new Date().toISOString(),
   };
@@ -1257,7 +1274,8 @@ export async function syncProductsFromPos(inStockOnly = true): Promise<{
   };
 
   function selectImage(name: string, cat: string, key: string) {
-    const pool = categoryPools[cat] || categoryPools["electronics"];
+    const pool = categoryPools[cat] || categoryPools["electronics"] || [];
+    if (pool.length === 0) return null;
     let hash = 0;
     const str = key || name;
     for (let i = 0; i < str.length; i++) {
@@ -1265,7 +1283,7 @@ export async function syncProductsFromPos(inStockOnly = true): Promise<{
       hash |= 0;
     }
     const idx = Math.abs(hash) % pool.length;
-    return pool[idx];
+    return pool[idx] ?? null;
   }
 
   let newAdded = 0;
@@ -1377,8 +1395,30 @@ export interface AdminCatalogResponse {
   };
 }
 
+function emptyAdminCatalog(): AdminCatalogResponse {
+  return {
+    categories: [],
+    products: [],
+    media: [],
+    orders: [],
+    stats: {
+      totalProducts: 0,
+      totalCategories: 0,
+      productsWithoutImages: 0,
+      overriddenPriceCount: 0,
+      totalStockValue: 0,
+      averageMarkupPercentage: 0,
+      totalOrders: 0,
+      pendingOrdersCount: 0,
+      totalRevenue: 0,
+    },
+  };
+}
+
 export const fetchAdminCatalogFn = createServerFn({ method: "GET" }).handler(
   async (): Promise<AdminCatalogResponse> => {
+    // Customer orders include names, phones and addresses: never serve them without an admin session.
+    if (!(await isAdminRequest())) return emptyAdminCatalog();
     let store = loadCatalogStore();
 
     // If store products only has the 15 fallback items, try reloading catalog or sync all POS products
@@ -1464,12 +1504,14 @@ export const saveProductFn = createServerFn({ method: "POST" })
     specs?: ProductSpec[] | undefined;
   }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return saveProduct(data);
   });
 
 export const deleteProductFn = createServerFn({ method: "POST" })
   .validator((sku: string) => sku)
   .handler(async ({ data: sku }) => {
+    await requireAdmin();
     return deleteProduct(sku);
   });
 
@@ -1482,30 +1524,35 @@ export const saveCategoryFn = createServerFn({ method: "POST" })
     markupPercentage: number;
   }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return saveCategory(data);
   });
 
 export const updateCategoryMarkupFn = createServerFn({ method: "POST" })
   .validator((data: { categoryId: string; markupPercentage: number }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return updateCategoryMarkup(data.categoryId, data.markupPercentage);
   });
 
 export const deleteCategoryFn = createServerFn({ method: "POST" })
   .validator((data: { categoryId: string; reassignTo?: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return deleteCategory(data.categoryId, data.reassignTo);
   });
 
 export const resetProductOverrideFn = createServerFn({ method: "POST" })
   .validator((sku: string) => sku)
   .handler(async ({ data: sku }) => {
+    await requireAdmin();
     return resetProductPriceOverride(sku);
   });
 
 export const deleteMediaFn = createServerFn({ method: "POST" })
   .validator((id: string) => id)
   .handler(async ({ data: id }) => {
+    await requireAdmin();
     return deleteMediaRecord(id);
   });
 
@@ -1523,6 +1570,7 @@ export const bulkImportFn = createServerFn({ method: "POST" })
     badge?: string | undefined;
   }>) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return bulkImportProducts(data);
   });
 
@@ -1534,6 +1582,7 @@ export const uploadImageFn = createServerFn({ method: "POST" })
     productSku?: string | undefined;
   }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     // 1. Validate data URI
     const match = data.dataUrl.match(/^data:([a-zA-Z0-9]+\/[a-zA-Z0-9-.+]+);base64,(.+)$/);
     if (!match || !match[1] || !match[2]) {
@@ -1556,9 +1605,8 @@ export const uploadImageFn = createServerFn({ method: "POST" })
       throw new Error(`Unsupported image type: ${mimeType}. Allowed: JPEG, PNG, WebP, GIF, SVG.`);
     }
 
-    // 4. Save file to public/uploads/
-    const cwd = typeof process !== "undefined" && typeof process.cwd === "function" ? process.cwd() : ".";
-    const uploadsDir = path.resolve(cwd, "public/uploads");
+    // 4. Save file to the uploads folder (UPLOADS_DIR, default public/uploads)
+    const uploadsDir = getUploadsDir();
     if (fs && typeof fs.existsSync === "function" && !fs.existsSync(uploadsDir)) {
       fs.mkdirSync(uploadsDir, { recursive: true });
     }
@@ -1604,6 +1652,7 @@ export const uploadImageFn = createServerFn({ method: "POST" })
 export const syncProductsFromPosFn = createServerFn({ method: "POST" })
   .validator((inStockOnly?: boolean) => inStockOnly ?? true)
   .handler(async ({ data: inStockOnly }) => {
+    await requireAdmin();
     return syncProductsFromPos(inStockOnly);
   });
 
@@ -1619,24 +1668,32 @@ export const createOrderFn = createServerFn({ method: "POST" })
     }) => data
   )
   .handler(async ({ data }) => {
-    return createOrder(data);
+    const order = createOrder(data);
+    // Fire-and-forget: a mail problem must never slow down or fail checkout.
+    void import("./order-mail.server")
+      .then((m) => m.notifyNewOrder(order))
+      .catch((err) => console.warn("Order alert email failed:", err));
+    return order;
   });
 
 export const updateOrderStatusFn = createServerFn({ method: "POST" })
   .validator((data: { orderId: string; status: OrderStatus }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return updateOrderStatus(data.orderId, data.status);
   });
 
 export const deleteOrderFn = createServerFn({ method: "POST" })
   .validator((orderId: string) => orderId)
   .handler(async ({ data: orderId }) => {
+    await requireAdmin();
     return deleteOrder(orderId);
   });
 
 export const assignProductsToCategoryFn = createServerFn({ method: "POST" })
   .validator((data: { productSkus: string[]; categoryId: string }) => data)
   .handler(async ({ data }) => {
+    await requireAdmin();
     return assignProductsToCategory(data.productSkus, data.categoryId);
   });
 
@@ -1655,12 +1712,14 @@ export const addPosProductsToCategoryFn = createServerFn({ method: "POST" })
     }) => data
   )
   .handler(async ({ data }) => {
+    await requireAdmin();
     return addPosProductsToCategory(data.items, data.categoryId);
   });
 
 export const fetchLivePosItemsFn = createServerFn({ method: "POST" })
   .validator((inStockOnly?: boolean) => inStockOnly ?? true)
   .handler(async ({ data: inStockOnly }) => {
+    await requireAdmin();
     try {
       const rawItems = await fetchInTouchAllProducts();
       if (!rawItems || !Array.isArray(rawItems)) {

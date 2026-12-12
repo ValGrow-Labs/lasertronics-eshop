@@ -14,6 +14,7 @@ import {
 } from "@/data/products";
 import { fetchAllProductsFn, fetchAllCategoriesFn } from "@/lib/server-products";
 import { displayCategoryName, featuredOrder } from "@/lib/format";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 type Sort = "featured" | "price-asc" | "price-desc";
 
@@ -51,30 +52,26 @@ export const Route = createFileRoute("/shop")({
     }
     return { liveProducts: defaultFallbackProducts };
   },
-  head: () => ({
-    meta: [
-      { title: "All Products | LASERTRONICS PVT LTD Sri Lanka" },
-      {
-        name: "description",
-        content:
-          "Browse LASERTRONICS PVT LTD genuine live inventory: mobile accessories, components, TV accessories, IoT boards and repair kits with live LKR pricing and stock.",
-      },
-      { property: "og:title", content: "All Products | LASERTRONICS PVT LTD" },
-      {
-        property: "og:description",
-        content: "The full LASERTRONICS PVT LTD electronics, components, and tools catalogue.",
-      },
-    ],
-  }),
+  head: ({ matches }) => {
+    const seo = siteContentFromMatches(matches as never).store.shop.seo;
+    return {
+      meta: [
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+      ],
+    };
+  },
   component: ShopPage,
 });
 
 const PRICE_BUCKETS = [
-  { id: "all", label: "Any price", min: 0, max: Infinity },
-  { id: "under-1k", label: "Under LKR 1,000", min: 0, max: 1000 },
-  { id: "1k-5k", label: "LKR 1,000 to 5,000", min: 1000, max: 5000 },
-  { id: "5k-15k", label: "LKR 5,000 to 15,000", min: 5000, max: 15000 },
-  { id: "over-15k", label: "Over LKR 15,000", min: 15000, max: Infinity },
+  { id: "all", key: "any" as const, min: 0, max: Infinity },
+  { id: "under-1k", key: "under1k" as const, min: 0, max: 1000 },
+  { id: "1k-5k", key: "from1kTo5k" as const, min: 1000, max: 5000 },
+  { id: "5k-15k", key: "from5kTo15k" as const, min: 5000, max: 15000 },
+  { id: "over-15k", key: "over15k" as const, min: 15000, max: Infinity },
 ];
 
 const DEFAULT_BUCKET = PRICE_BUCKETS[0]!;
@@ -88,6 +85,9 @@ function ShopPage() {
   useState(() => liveProducts && registerLiveProducts(liveProducts));
   const searchParams = Route.useSearch();
   const categories = useStoreCategories();
+  const { store } = useSiteContent();
+  const t = store.shop;
+  const common = store.common;
 
   const allProducts = useMemo(() => {
     const raw = liveProducts && liveProducts.length > 0 ? liveProducts : defaultFallbackProducts;
@@ -207,13 +207,13 @@ function ShopPage() {
       {/* Page header */}
       <header className={`${wrap} pt-10 sm:pt-14`}>
         <h1 className="animate-rise text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
-          {activeCategory === "all" ? "All products." : activeCategoryName || "Catalogue"}
+          {activeCategory === "all" ? t.heading : activeCategoryName || t.headingFallback}
         </h1>
         <p
           className="animate-rise mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground"
           style={{ animationDelay: "80ms" }}
         >
-          Genuine stock priced in rupees and updated from our store inventory.
+          {t.intro}
         </p>
 
       </header>
@@ -225,7 +225,7 @@ function ShopPage() {
             <div className="flex flex-col gap-2 md:flex-row">
               <div className="relative flex-1">
                 <label htmlFor="shop-search" className="sr-only">
-                  Search this catalogue
+                  {t.searchLabel}
                 </label>
                 <Search
                   className="pointer-events-none absolute left-5 top-1/2 size-[18px] -translate-y-1/2 text-muted-foreground"
@@ -237,14 +237,14 @@ function ShopPage() {
                   type="search"
                   value={query}
                   onChange={(e) => handleQueryChange(e.target.value)}
-                  placeholder="Search by part number, IC or tool"
+                  placeholder={t.searchPlaceholder}
                   className="h-12 w-full rounded-full bg-foreground/[0.04] pl-12 pr-12 text-[15px] text-foreground outline-none transition-[background-color,box-shadow] duration-500 placeholder:text-muted-foreground/80 hover:bg-foreground/[0.06] focus:bg-surface focus:ring-2 focus:ring-ring/40 [&::-webkit-search-cancel-button]:hidden"
                 />
                 {query && (
                   <button
                     type="button"
                     onClick={() => handleQueryChange("")}
-                    aria-label="Clear search"
+                    aria-label={t.clearSearchLabel}
                     className="absolute right-2 top-1/2 grid size-8 -translate-y-1/2 place-items-center rounded-full bg-foreground/[0.06] text-foreground transition-colors hover:bg-foreground/10"
                   >
                     <X className="size-4" strokeWidth={1.75} />
@@ -253,18 +253,18 @@ function ShopPage() {
               </div>
               <div className="flex gap-2">
                 <MenuSelect
-                  label="Price"
+                  label={t.priceLabel}
                   icon={<Wallet className="size-4" strokeWidth={1.75} />}
                   value={priceBucket}
                   defaultValue="all"
                   onChange={handlePriceChange}
                   options={PRICE_BUCKETS.map((b) => ({
                     value: b.id,
-                    label: b.label,
+                    label: t.priceBuckets[b.key],
                   }))}
                 />
                 <MenuSelect
-                  label="Sort"
+                  label={t.sortLabel}
                   icon={<ArrowUpDown className="size-4" strokeWidth={1.75} />}
                   value={sort}
                   defaultValue="featured"
@@ -272,20 +272,20 @@ function ShopPage() {
                     setSort(v as Sort);
                   }}
                   options={[
-                    { value: "featured", label: "Featured" },
-                    { value: "price-asc", label: "Price, low to high" },
-                    { value: "price-desc", label: "Price, high to low" },
+                    { value: "featured", label: common.featured },
+                    { value: "price-asc", label: common.sortLowHigh },
+                    { value: "price-desc", label: common.sortHighLow },
                   ]}
                 />
               </div>
             </div>
             <div className="mt-2">
               <SegmentedControl
-                label="Category"
+                label={t.categoryLabel}
                 value={activeCategory}
                 onChange={handleCategoryChange}
                 items={[
-                  { value: "all", label: "All" },
+                  { value: "all", label: t.allLabel },
                   ...facetCategories.map((c) => ({
                     value: c.slug,
                     label: displayCategoryName(c.name),
@@ -304,7 +304,7 @@ function ShopPage() {
               className="inline-flex items-center gap-1.5 rounded-full px-3 py-1.5 text-[14px] font-medium text-foreground transition-colors hover:bg-foreground/[0.05]"
             >
               <X className="size-3.5" strokeWidth={2} aria-hidden />
-              Clear filters
+              {common.clearFilters}
             </button>
           </div>
         )}
@@ -321,13 +321,13 @@ function ShopPage() {
         ) : (
           <div className="mt-8 rounded-[2rem] bg-surface px-8 py-24 text-center shadow-soft ring-1 ring-foreground/[0.04] sm:py-32">
             <h2 className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-tight tracking-[-0.04em] text-foreground">
-              Nothing matches that.
+              {t.emptyHeading}
             </h2>
             <p className="mx-auto mt-5 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
-              Try a shorter search term, a part number or a different category.
+              {t.emptyText}
             </p>
             <button type="button" onClick={resetAllFilters} className={`${ctaSecondary} mt-10`}>
-              Clear filters
+              {common.clearFilters}
             </button>
           </div>
         )}

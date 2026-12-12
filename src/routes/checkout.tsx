@@ -5,40 +5,58 @@ import { toast } from "sonner";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
-import { useCart } from "@/lib/cart";
+import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 import { usePWA } from "@/hooks/usePWA";
 import { createOrderFn } from "@/lib/catalog-store";
+import { fmt } from "@/lib/site-content";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/checkout")({
-  head: () => ({
-    meta: [
-      { title: "Checkout | Lasertronics" },
-      { name: "description", content: "Complete your Lasertronics order with island-wide delivery across Sri Lanka." },
-      { property: "og:title", content: "Checkout | Lasertronics" },
-      { property: "og:description", content: "Secure checkout for your Lasertronics order." },
-    ],
-  }),
+  head: ({ matches }) => {
+    const seo = siteContentFromMatches(matches as never).store.checkout.seo;
+    return {
+      meta: [
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+      ],
+    };
+  },
   component: CheckoutPage,
 });
 
 const fields = [
-  { id: "name", label: "Full name", type: "text", autoComplete: "name", placeholder: "e.g. Kasun Perera" },
-  { id: "email", label: "Email", type: "email", autoComplete: "email", placeholder: "e.g. kasun@example.com" },
-  { id: "phone", label: "Phone", type: "tel", autoComplete: "tel", placeholder: "e.g. 077 123 4567" },
-  { id: "address", label: "Delivery address", type: "text", autoComplete: "street-address", placeholder: "e.g. No. 45, Galle Road" },
-  { id: "city", label: "City", type: "text", autoComplete: "address-level2", placeholder: "e.g. Colombo 03" },
-  { id: "postal", label: "Postal code", type: "text", autoComplete: "postal-code", placeholder: "e.g. 00300" },
+  { id: "name", type: "text", autoComplete: "name" },
+  { id: "email", type: "email", autoComplete: "email" },
+  { id: "phone", type: "tel", autoComplete: "tel" },
+  { id: "address", type: "text", autoComplete: "street-address" },
+  { id: "city", type: "text", autoComplete: "address-level2" },
+  { id: "postal", type: "text", autoComplete: "postal-code" },
 ];
 
 /** Fields that take the full row in the two-column form grid. */
 const WIDE_FIELDS = new Set(["name", "address"]);
 
+/** Splits an editable text around one {slot} so that part can be styled. */
+function withSlot(template: string, slot: string, node: React.ReactNode) {
+  const parts = template.split(slot);
+  if (parts.length !== 2) return template;
+  return (
+    <>
+      {parts[0]}
+      {node}
+      {parts[1]}
+    </>
+  );
+}
+
 type PaymentMethod = "cod" | "bank" | "card";
 
-const paymentOptions: { id: PaymentMethod; label: string; note: string; icon: LucideIcon }[] = [
-  { id: "cod", label: "Cash on delivery", note: "Pay the courier in cash when your order arrives.", icon: Banknote },
-  { id: "bank", label: "Bank transfer", note: "We send the account details by email and SMS after you order.", icon: Landmark },
-  { id: "card", label: "Card on delivery", note: "Pay by card on the courier's handheld terminal.", icon: CreditCard },
+const paymentOptions: { id: PaymentMethod; icon: LucideIcon }[] = [
+  { id: "cod", icon: Banknote },
+  { id: "bank", icon: Landmark },
+  { id: "card", icon: CreditCard },
 ];
 
 const inputClass =
@@ -54,6 +72,12 @@ const pageWrap = "mx-auto max-w-[105rem] px-4 pb-4 pt-10 sm:px-6 sm:pt-14";
 
 function CheckoutPage() {
   const { isOnline } = usePWA();
+  const { store } = useSiteContent();
+  const c = store.checkout;
+  const common = store.common;
+  const thresholdText = `LKR ${FREE_SHIPPING_THRESHOLD.toLocaleString("en-LK")}`;
+  const fieldDefs = fields.map((f) => ({ ...f, ...c.fields[f.id as keyof typeof c.fields] }));
+  const paymentList = paymentOptions.map((o) => ({ ...o, ...c.payment[o.id] }));
   const { items, subtotal, shipping, total, clear } = useCart();
   const [placed, setPlaced] = useState(false);
   const [payment, setPayment] = useState<PaymentMethod>("cod");
@@ -75,9 +99,9 @@ function CheckoutPage() {
     e.preventDefault();
     const v = e.currentTarget.validity;
     const message = v.valueMissing
-      ? `Enter your ${label.toLowerCase()}.`
+      ? fmt(c.validation.missing, { field: label.toLowerCase() })
       : v.typeMismatch
-        ? `Enter a valid ${label.toLowerCase()}.`
+        ? fmt(c.validation.invalid, { field: label.toLowerCase() })
         : e.currentTarget.validationMessage;
     setErrors((prev) => ({ ...prev, [id]: message }));
     // Invalid events fire in DOM order during submit; focus the first one only.
@@ -120,10 +144,10 @@ function CheckoutPage() {
       setConfirmedTotal(total);
       clear();
       setPlaced(true);
-      toast.success(`Order #${res.id} placed successfully!`);
+      toast.success(fmt(c.toastSuccess, { id: res.id }));
     } catch (err: unknown) {
       console.error("Order submission error:", err);
-      toast.error(err instanceof Error ? err.message : "Failed to place order. Please try again.");
+      toast.error(err instanceof Error ? err.message : c.toastFail);
     } finally {
       setIsSubmitting(false);
     }
@@ -160,35 +184,38 @@ function CheckoutPage() {
               </svg>
             </span>
             <h1 className="mt-10 text-[clamp(2.5rem,6vw,4.5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
-              Order placed.
+              {c.confirmation.heading}
             </h1>
             {confirmedOrderId && (
               <p className="mt-6 text-[15px] text-muted-foreground">
-                Order number <span className="font-mono text-foreground">#{confirmedOrderId}</span>
+                {withSlot(c.confirmation.orderNumber, "{id}", <span className="font-mono text-foreground">{confirmedOrderId}</span>)}
               </p>
             )}
 
             <p className="mx-auto mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
-              Thank you, {formData.name || "customer"}. Your order of{" "}
-              <span className="font-semibold tabular text-foreground">{formatLKR(confirmedTotal)}</span> has been received.
+              {withSlot(
+                fmt(c.confirmation.thanks, { name: formData.name || "customer" }),
+                "{amount}",
+                <span className="font-semibold tabular text-foreground">{formatLKR(confirmedTotal)}</span>,
+              )}
             </p>
 
             <dl className="mx-auto mt-12 max-w-md rounded-[1.5rem] bg-foreground/[0.03] px-6 py-2 text-left text-[15px]">
               <div className="flex justify-between gap-6 py-4">
-                <dt className="shrink-0 text-muted-foreground">Phone</dt>
+                <dt className="shrink-0 text-muted-foreground">{c.confirmation.phoneLabel}</dt>
                 <dd className="text-right tabular text-foreground">{formData.phone}</dd>
               </div>
               <div className="flex justify-between gap-6 border-t border-foreground/[0.06] py-4">
-                <dt className="shrink-0 text-muted-foreground">Deliver to</dt>
+                <dt className="shrink-0 text-muted-foreground">{c.confirmation.deliverTo}</dt>
                 <dd className="min-w-0 break-words text-right text-foreground">
                   {formData.address}, {formData.city}
                 </dd>
               </div>
             </dl>
-            <p className="mt-6 text-[15px] text-muted-foreground">We will phone you to confirm before dispatch.</p>
+            <p className="mt-6 text-[15px] text-muted-foreground">{c.confirmation.callNote}</p>
 
             <Link to="/shop" className={`${ctaPrimary} mt-10`}>
-              Continue shopping
+              {common.continueShopping}
               <ArrowChip />
             </Link>
           </div>
@@ -206,13 +233,13 @@ function CheckoutPage() {
               <ShoppingBag className="size-8" strokeWidth={1.25} aria-hidden />
             </span>
             <h1 className="mt-10 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground">
-              Nothing to check out yet.
+              {c.empty.heading}
             </h1>
             <p className="mx-auto mt-6 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
-              Your cart is empty. Add a few parts, then come back here to place your order.
+              {c.empty.text}
             </p>
             <Link to="/shop" className={`${ctaPrimary} mt-10`}>
-              Browse the shop
+              {common.browseShop}
               <ArrowChip />
             </Link>
           </div>
@@ -226,10 +253,10 @@ function CheckoutPage() {
       <div className={pageWrap}>
         <div className="animate-rise">
           <h1 className="text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
-            Checkout.
+            {c.heading}
           </h1>
           <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
-            Delivery anywhere in Sri Lanka, free on orders over LKR 15,000.
+            {fmt(c.intro, { threshold: thresholdText })}
           </p>
         </div>
 
@@ -244,10 +271,10 @@ function CheckoutPage() {
               style={{ animationDelay: "120ms" }}
             >
               <h2 id="delivery-heading" className="text-2xl font-semibold tracking-tight text-foreground">
-                Delivery details
+                {c.deliveryDetails}
               </h2>
               <div className="mt-8 grid gap-x-4 gap-y-6 sm:grid-cols-2">
-                {fields.map((f) => {
+                {fieldDefs.map((f) => {
                   const error = errors[f.id];
                   const errorId = `checkout-${f.id}-error`;
                   return (
@@ -289,10 +316,10 @@ function CheckoutPage() {
               className={`reveal p-8 sm:p-10 ${panelClass}`}
             >
               <h2 id="payment-heading" className="text-2xl font-semibold tracking-tight text-foreground">
-                Payment method
+                {c.paymentMethod}
               </h2>
               <div className="mt-8 space-y-3" role="radiogroup" aria-labelledby="payment-heading">
-                {paymentOptions.map((o) => {
+                {paymentList.map((o) => {
                   const selected = payment === o.id;
                   const Icon = o.icon;
                   return (
@@ -341,7 +368,7 @@ function CheckoutPage() {
             className={`animate-rise p-8 sm:p-10 lg:sticky lg:top-28 ${panelClass}`}
             style={{ animationDelay: "200ms" }}
           >
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Your order</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">{c.yourOrder}</h2>
             <ul className="mt-8 space-y-5">
               {items.map(({ product, qty }) => (
                 <li key={product.slug} className="flex items-center gap-4">
@@ -364,7 +391,7 @@ function CheckoutPage() {
                       {product.name}
                     </span>
                     <span className="mt-1 block text-[13px] text-muted-foreground">
-                      Qty <span className="tabular">{qty}</span>
+                      {fmt(c.qty, { qty })}
                     </span>
                   </span>
                   <span className="shrink-0 whitespace-nowrap text-[15px] font-medium tabular text-foreground">
@@ -376,17 +403,17 @@ function CheckoutPage() {
 
             <dl className="mt-8 space-y-4 border-t border-foreground/[0.06] pt-8 text-[15px]">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">{common.subtotal}</dt>
                 <dd className="tabular text-foreground">{formatLKR(subtotal)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Delivery</dt>
+                <dt className="text-muted-foreground">{common.delivery}</dt>
                 <dd className="tabular text-foreground">
-                  {shipping === 0 ? <span className="text-success">Free</span> : formatLKR(shipping)}
+                  {shipping === 0 ? <span className="text-success">{common.free}</span> : formatLKR(shipping)}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-4 border-t border-foreground/[0.06] pt-6">
-                <dt className="text-lg font-medium text-foreground">Total</dt>
+                <dt className="text-lg font-medium text-foreground">{common.total}</dt>
                 <dd className="text-2xl font-semibold tabular tracking-tight text-foreground">{formatLKR(total)}</dd>
               </div>
             </dl>
@@ -394,15 +421,15 @@ function CheckoutPage() {
             {!isOnline && (
               <p className="mt-6 flex items-start gap-3 rounded-2xl bg-foreground/[0.04] px-5 py-4 text-[14px] text-foreground">
                 <WifiOff className="mt-0.5 size-4 shrink-0 text-muted-foreground" strokeWidth={1.75} aria-hidden />
-                <span>You are offline. Reconnect to place your order.</span>
+                <span>{c.offlineNote}</span>
               </p>
             )}
 
             <button type="submit" disabled={!isOnline || isSubmitting} className={`${placeOrderButton} mt-8`}>
-              {!isOnline ? "Connection required" : isSubmitting ? "Placing order..." : "Place order"}
+              {!isOnline ? c.offlineButton : isSubmitting ? c.placing : c.placeOrder}
             </button>
             <p className="mt-4 text-center text-[13px] text-muted-foreground">
-              We will call you to confirm before dispatch.
+              {c.callNote}
             </p>
           </aside>
         </form>

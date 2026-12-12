@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { ctaPrimary, ctaSecondary } from "@/components/Cta";
+import { useSiteContent } from "@/lib/site-content-context";
 
 export const FEED_BATCH_SIZE = 32;
 export const FEED_SCROLL_STEP_CAP = 500;
@@ -82,6 +83,7 @@ export function ProductFeedFooter({
   sentinelRef,
   onShowMore,
 }: ProductFeedFooterProps) {
+  const showMoreLabel = useSiteContent().store.common.showMore;
   if (!canAutoLoad && !hasMore) return null;
 
   return (
@@ -94,7 +96,7 @@ export function ProductFeedFooter({
           onClick={onShowMore}
           className={reachedCap ? `${ctaPrimary} pr-5` : ctaSecondary}
         >
-          <span>Show more</span>
+          <span>{showMoreLabel}</span>
           <ChevronDown className="size-4" strokeWidth={1.75} aria-hidden />
         </button>
       )}

@@ -72,6 +72,153 @@ export type HomeContent = {
 };
 
 
+/** Text for the shop, category, product, cart, checkout and 404 pages. {placeholders} are filled in by fmt(). */
+export type StoreContent = {
+  common: {
+    home: string;
+    shop: string;
+    browseShop: string;
+    browseAll: string;
+    continueShopping: string;
+    subtotal: string;
+    delivery: string;
+    free: string;
+    total: string;
+    featured: string;
+    sortLowHigh: string;
+    sortHighLow: string;
+    clearFilters: string;
+    showMore: string;
+  };
+  shop: {
+    seo: { title: string; description: string };
+    heading: string;
+    headingFallback: string;
+    intro: string;
+    searchLabel: string;
+    searchPlaceholder: string;
+    clearSearchLabel: string;
+    priceLabel: string;
+    sortLabel: string;
+    categoryLabel: string;
+    allLabel: string;
+    priceBuckets: { any: string; under1k: string; from1kTo5k: string; from5kTo15k: string; over15k: string };
+    emptyHeading: string;
+    emptyText: string;
+  };
+  category: {
+    /** {name} is the category name. */
+    seo: { titleTemplate: string; fallbackName: string; fallbackDescription: string };
+    intro: string;
+    sortLabel: string;
+    emptyHeading: string;
+    emptyText: string;
+    otherCategories: string;
+    allProducts: string;
+  };
+  product: {
+    /** {name} is the product name. */
+    seo: { titleTemplate: string; fallbackTitle: string; fallbackDescription: string };
+    /** {sku} */
+    skuLabel: string;
+    /** {stock} */
+    lowStock: string;
+    inStock: string;
+    outOfStock: string;
+    quantityLabel: string;
+    subtotalLabel: string;
+    addToCart: string;
+    addedToCart: string;
+    buyNow: string;
+    overviewTitle: string;
+    specsTitle: string;
+    deliveryTitle: string;
+    deliveryHeading: string;
+    /** {threshold} is the free-delivery amount, taken from the real shipping rule. */
+    deliveryText: string;
+    pickupHeading: string;
+    pickupText: string;
+    questionsTitle: string;
+    phoneLabel: string;
+    phoneHref: string;
+    /** {category} */
+    moreIn: string;
+    fallbackCategory: string;
+    seeAll: string;
+  };
+  cart: {
+    seo: { title: string; description: string };
+    emptyHeading: string;
+    emptyText: string;
+    heading: string;
+    /** {count} */
+    subtitleOne: string;
+    /** {count} */
+    subtitleMany: string;
+    summary: string;
+    checkoutButton: string;
+    /** {amount} */
+    addMoreForFree: string;
+    /** {price} */
+    each: string;
+    remove: string;
+  };
+  checkout: {
+    seo: { title: string; description: string };
+    heading: string;
+    /** {threshold} */
+    intro: string;
+    deliveryDetails: string;
+    paymentMethod: string;
+    yourOrder: string;
+    /** {qty} */
+    qty: string;
+    placeOrder: string;
+    placing: string;
+    offlineNote: string;
+    offlineButton: string;
+    callNote: string;
+    fields: {
+      name: { label: string; placeholder: string };
+      email: { label: string; placeholder: string };
+      phone: { label: string; placeholder: string };
+      address: { label: string; placeholder: string };
+      city: { label: string; placeholder: string };
+      postal: { label: string; placeholder: string };
+    };
+    /** {field} is the lower-case field label. */
+    validation: { missing: string; invalid: string };
+    payment: {
+      cod: { label: string; note: string };
+      bank: { label: string; note: string };
+      card: { label: string; note: string };
+    };
+    /** {id} */
+    toastSuccess: string;
+    toastFail: string;
+    confirmation: {
+      heading: string;
+      /** {id} */
+      orderNumber: string;
+      /** {name}, {amount} */
+      thanks: string;
+      phoneLabel: string;
+      deliverTo: string;
+      callNote: string;
+    };
+    empty: { heading: string; text: string };
+  };
+  notFound: { code: string; heading: string; text: string; browse: string; home: string };
+  productCard: {
+    /** {stock} */
+    lowStock: string;
+    /** {name} */
+    addedAria: string;
+    /** {name} */
+    addAria: string;
+  };
+};
+
 export type SiteContent = {
   site: {
     brand: { logoImage: string; logoAlt: string; name: string; tagline: string };
@@ -138,6 +285,7 @@ export type SiteContent = {
     successText: string;
     writeAnotherLabel: string;
   };
+  store: StoreContent;
 };
 
 const defaultHome: HomeContent = {
@@ -273,6 +421,171 @@ const defaultHome: HomeContent = {
 
 const defaultMapUrl = "https://www.google.com/maps/search/?api=1&query=91+1st+Cross+St%2C+Colombo+00110%2C+Sri+Lanka";
 
+const defaultStore: StoreContent = {
+  common: {
+    home: "Home",
+    shop: "Shop",
+    browseShop: "Browse the shop",
+    browseAll: "Browse all products",
+    continueShopping: "Continue shopping",
+    subtotal: "Subtotal",
+    delivery: "Delivery",
+    free: "Free",
+    total: "Total",
+    featured: "Featured",
+    sortLowHigh: "Price, low to high",
+    sortHighLow: "Price, high to low",
+    clearFilters: "Clear filters",
+    showMore: "Show more",
+  },
+  shop: {
+    seo: {
+      title: "All Products | LASERTRONICS PVT LTD Sri Lanka",
+      description:
+        "Browse LASERTRONICS PVT LTD genuine live inventory: mobile accessories, components, TV accessories, IoT boards and repair kits with live LKR pricing and stock.",
+    },
+    heading: "All products.",
+    headingFallback: "Catalogue",
+    intro: "Genuine stock priced in rupees and updated from our store inventory.",
+    searchLabel: "Search this catalogue",
+    searchPlaceholder: "Search by part number, IC or tool",
+    clearSearchLabel: "Clear search",
+    priceLabel: "Price",
+    sortLabel: "Sort",
+    categoryLabel: "Category",
+    allLabel: "All",
+    priceBuckets: {
+      any: "Any price",
+      under1k: "Under LKR 1,000",
+      from1kTo5k: "LKR 1,000 to 5,000",
+      from5kTo15k: "LKR 5,000 to 15,000",
+      over15k: "Over LKR 15,000",
+    },
+    emptyHeading: "Nothing matches that.",
+    emptyText: "Try a shorter search term, a part number or a different category.",
+  },
+  category: {
+    seo: {
+      titleTemplate: "{name} | LASERTRONICS PVT LTD Sri Lanka",
+      fallbackName: "Category",
+      fallbackDescription: "Browse LASERTRONICS PVT LTD products.",
+    },
+    intro: "In stock and priced in Sri Lankan rupees.",
+    sortLabel: "Sort by",
+    emptyHeading: "Nothing on the shelf here today.",
+    emptyText: "New stock arrives every week. Everything else is in the full catalogue.",
+    otherCategories: "Other categories.",
+    allProducts: "All products",
+  },
+  product: {
+    seo: {
+      titleTemplate: "{name} | Lasertronics",
+      fallbackTitle: "Product | Lasertronics",
+      fallbackDescription: "Shop genuine electronics at Lasertronics Sri Lanka.",
+    },
+    skuLabel: "SKU {sku}",
+    lowStock: "Only {stock} left in stock",
+    inStock: "In stock",
+    outOfStock: "Out of stock",
+    quantityLabel: "Quantity",
+    subtotalLabel: "Subtotal",
+    addToCart: "Add to cart",
+    addedToCart: "Added to cart",
+    buyNow: "Buy now",
+    overviewTitle: "Overview",
+    specsTitle: "Specifications",
+    deliveryTitle: "Delivery and pickup",
+    deliveryHeading: "Island-wide delivery",
+    deliveryText: "Free on orders over {threshold}.",
+    pickupHeading: "Pickup in Colombo 11",
+    pickupText: "91 1st Cross St. Monday to Saturday, 9 AM to 7 PM.",
+    questionsTitle: "Questions or bulk orders",
+    phoneLabel: "+94 77 788 2156",
+    phoneHref: "tel:+94777882156",
+    moreIn: "More in {category}.",
+    fallbackCategory: "this category",
+    seeAll: "See all",
+  },
+  cart: {
+    seo: {
+      title: "Your Cart | Lasertronics",
+      description: "Review the electronics in your Lasertronics cart before checkout.",
+    },
+    emptyHeading: "Your cart is empty.",
+    emptyText: "Find parts, boards and tools in the shop, then come back here to check out.",
+    heading: "Your cart.",
+    subtitleOne: "{count} item. Delivered anywhere in Sri Lanka.",
+    subtitleMany: "{count} items. Delivered anywhere in Sri Lanka.",
+    summary: "Summary",
+    checkoutButton: "Checkout",
+    addMoreForFree: "Add {amount} more for free delivery.",
+    each: "{price} each",
+    remove: "Remove",
+  },
+  checkout: {
+    seo: {
+      title: "Checkout | Lasertronics",
+      description: "Complete your Lasertronics order with island-wide delivery across Sri Lanka.",
+    },
+    heading: "Checkout.",
+    intro: "Delivery anywhere in Sri Lanka, free on orders over {threshold}.",
+    deliveryDetails: "Delivery details",
+    paymentMethod: "Payment method",
+    yourOrder: "Your order",
+    qty: "Qty {qty}",
+    placeOrder: "Place order",
+    placing: "Placing order...",
+    offlineNote: "You are offline. Reconnect to place your order.",
+    offlineButton: "Connection required",
+    callNote: "We will call you to confirm before dispatch.",
+    fields: {
+      name: { label: "Full name", placeholder: "e.g. Kasun Perera" },
+      email: { label: "Email", placeholder: "e.g. kasun@example.com" },
+      phone: { label: "Phone", placeholder: "e.g. 077 123 4567" },
+      address: { label: "Delivery address", placeholder: "e.g. No. 45, Galle Road" },
+      city: { label: "City", placeholder: "e.g. Colombo 03" },
+      postal: { label: "Postal code", placeholder: "e.g. 00300" },
+    },
+    validation: { missing: "Enter your {field}.", invalid: "Enter a valid {field}." },
+    payment: {
+      cod: { label: "Cash on delivery", note: "Pay the courier in cash when your order arrives." },
+      bank: { label: "Bank transfer", note: "We send the account details by email and SMS after you order." },
+      card: { label: "Card on delivery", note: "Pay by card on the courier's handheld terminal." },
+    },
+    toastSuccess: "Order #{id} placed successfully!",
+    toastFail: "Failed to place order. Please try again.",
+    confirmation: {
+      heading: "Order placed.",
+      orderNumber: "Order number #{id}",
+      thanks: "Thank you, {name}. Your order of {amount} has been received.",
+      phoneLabel: "Phone",
+      deliverTo: "Deliver to",
+      callNote: "We will phone you to confirm before dispatch.",
+    },
+    empty: {
+      heading: "Nothing to check out yet.",
+      text: "Your cart is empty. Add a few parts, then come back here to place your order.",
+    },
+  },
+  notFound: {
+    code: "Error 404",
+    heading: "This page is not on the shelf.",
+    text: "The link may be old, or the product may have sold out. Try the catalogue instead.",
+    browse: "Browse all products",
+    home: "Go to home page",
+  },
+  productCard: {
+    lowStock: "Only {stock} left",
+    addedAria: "{name} added to cart",
+    addAria: "Add {name} to cart",
+  },
+};
+
+/** Fills {placeholders} in an editable text. Unknown placeholders are left as written. */
+export function fmt(template: string, vars: Record<string, string | number>): string {
+  return template.replace(/\{(\w+)\}/g, (m, k: string) => (k in vars ? String(vars[k]) : m));
+}
+
 export const defaultSiteContent: SiteContent = {
   site: {
     brand: {
@@ -389,6 +702,7 @@ export const defaultSiteContent: SiteContent = {
       "Your message is filled in and addressed to {email}. Press send there to reach us. If nothing opened, email us directly or call us.",
     writeAnotherLabel: "Write another message",
   },
+  store: defaultStore,
 };
 
 // ---------------------------------------------------------------------------

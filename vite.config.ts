@@ -12,10 +12,7 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
-  nitro: process.env.NITRO_PRESET
-    ? {
-        preset: process.env.NITRO_PRESET,
-      }
-    : undefined,
+  // exactOptionalPropertyTypes: only set `nitro` when a preset is requested.
+  ...(process.env["NITRO_PRESET"] ? { nitro: { preset: process.env["NITRO_PRESET"] } } : {}),
 });
 

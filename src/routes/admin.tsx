@@ -36,6 +36,8 @@ import { BulkImportDialog } from "@/components/admin/BulkImportDialog";
 import { ImageUploadDialog } from "@/components/admin/ImageUploadDialog";
 import { PosCategoryImportModal } from "@/components/admin/PosCategoryImportModal";
 import { SiteContentEditor } from "@/components/admin/SiteContentEditor";
+import { adminLoginFn, adminLogoutFn, adminSessionFn } from "@/lib/admin-auth";
+import { downloadOrdersCsv, printOrderSlip } from "@/lib/order-export";
 import { getSiteContentFn } from "@/lib/site-content-store";
 import { Home as HomeIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -50,6 +52,7 @@ import {
   Filter,
   ArrowUpDown,
   Download,
+  Printer,
   Upload,
   RefreshCw,
   ExternalLink,
@@ -123,46 +126,58 @@ import {
 
 export const Route = createFileRoute("/admin")({
   loader: async () => {
-    const [catalog, siteContent] = await Promise.all([fetchAdminCatalogFn(), getSiteContentFn()]);
-    return { ...catalog, siteContent };
+    const [catalog, siteContent, session] = await Promise.all([
+      fetchAdminCatalogFn(),
+      getSiteContentFn(),
+      adminSessionFn(),
+    ]);
+    return { ...catalog, siteContent, authenticated: session.authenticated };
   },
   component: AdminDashboard,
 });
-
-const ADMIN_STORAGE_KEY = "lasertronics_admin_authenticated";
-const ADMIN_PASSCODE = "admin123";
 
 function AdminDashboard() {
   const initialData = Route.useLoaderData();
   const { isOnline, isInstallable, triggerInstall } = usePWA();
   const [isLiveConnected, setIsLiveConnected] = useState<boolean>(isOnline);
 
-  // Security Gate Authentication (Isolated from public site)
-  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(() => {
-    if (typeof window === "undefined") return false;
-    return sessionStorage.getItem(ADMIN_STORAGE_KEY) === "true";
-  });
+  // Security gate: the passcode is verified on the server, which sets an httpOnly session cookie.
+  const [isAuthenticated, setIsAuthenticated] = useState<boolean>(initialData.authenticated);
   const [passcodeInput, setPasscodeInput] = useState("");
   const [showPasscode, setShowPasscode] = useState(false);
   const [authError, setAuthError] = useState("");
 
-  const handleLogin = (e?: React.FormEvent) => {
+  const handleLogin = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
-    if (passcodeInput.trim() === ADMIN_PASSCODE) {
-      sessionStorage.setItem(ADMIN_STORAGE_KEY, "true");
+    try {
+      await adminLoginFn({ data: { passcode: passcodeInput } });
+      const res = await fetchAdminCatalogFn();
+      setCategories(res.categories);
+      setProducts(res.products);
+      setMedia(res.media);
+      setOrders(res.orders || []);
       setIsAuthenticated(true);
+      setPasscodeInput("");
       setAuthError("");
       toast.success("Admin portal unlocked");
-    } else {
-      setAuthError("Incorrect passcode. Access denied.");
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : "Incorrect passcode. Access denied.");
       toast.error("Incorrect passcode");
     }
   };
 
-  const handleLogout = () => {
-    sessionStorage.removeItem(ADMIN_STORAGE_KEY);
+  const handleLogout = async () => {
+    try {
+      await adminLogoutFn();
+    } catch {
+      /* ignore: the cookie is cleared on the next successful call */
+    }
     setIsAuthenticated(false);
     setPasscodeInput("");
+    setCategories([]);
+    setProducts([]);
+    setMedia([]);
+    setOrders([]);
     toast.info("Admin portal locked");
   };
 
@@ -257,6 +272,24 @@ function AdminDashboard() {
       setIsRefreshing(false);
     }
   };
+
+  // Keep the Orders tab fresh: pull new web orders every 60 s while it is open.
+  useEffect(() => {
+    if (!isAuthenticated || activeTab !== "orders") return;
+    const timer = setInterval(async () => {
+      try {
+        const res = await fetchAdminCatalogFn();
+        setOrders(res.orders || []);
+        setIsLiveConnected(true);
+      } catch (err) {
+        if (err instanceof Error && err.message.includes("Unauthorized")) {
+          setIsAuthenticated(false);
+          toast.error("Admin session expired. Please log in again.");
+        }
+      }
+    }, 60_000);
+    return () => clearInterval(timer);
+  }, [isAuthenticated, activeTab]);
 
   // Stats calculation
   const stats = useMemo(() => {
@@ -625,7 +658,7 @@ function AdminDashboard() {
                     setPasscodeInput(e.target.value);
                     if (authError) setAuthError("");
                   }}
-                  placeholder="Enter passcode (default: admin123)"
+                  placeholder="Enter admin passcode"
                   autoFocus
                   className="bg-slate-950 border-slate-800 text-slate-100 placeholder:text-slate-600 pr-10 focus:border-blue-500"
                 />
@@ -1540,6 +1573,20 @@ function AdminDashboard() {
                 </Button>
               </div>
 
+              <div className="flex flex-wrap items-center gap-2 pt-1">
+                <button
+                  type="button"
+                  onClick={() => downloadOrdersCsv(filteredOrders)}
+                  disabled={filteredOrders.length === 0}
+                  className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <Download className="size-3.5" /> Export CSV ({filteredOrders.length})
+                </button>
+                <span className="text-[11px] text-slate-500">
+                  One row per item with the POS SKU, for keying orders into the POS. New orders refresh every minute.
+                </span>
+              </div>
+
               {/* Active Filter Indicators */}
               {(orderSearchQuery || orderStatusFilter !== "all") && (
                 <div className="flex items-center gap-2 pt-1 text-xs text-slate-400">
@@ -1686,7 +1733,7 @@ function AdminDashboard() {
                                   {formatLKR(order.total)}
                                 </div>
                                 <div className="text-[10px] text-slate-400">
-                                  Delivery: {order.deliveryFee === 0 ? "FREE" : formatLKR(order.deliveryFee)}
+                                  Delivery: {order.shipping === 0 ? "FREE" : formatLKR(order.shipping)}
                                 </div>
                               </td>
 
@@ -3283,6 +3330,15 @@ function AdminDashboard() {
                 </div>
               </div>
             </DialogHeader>
+            <div className="flex justify-end pt-3">
+              <button
+                type="button"
+                onClick={() => printOrderSlip(selectedOrderDetails)}
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-xs font-semibold text-slate-100 hover:bg-slate-700"
+              >
+                <Printer className="size-3.5" /> Print order slip
+              </button>
+            </div>
 
             <div className="space-y-6 pt-3">
               {/* Customer & Delivery Information Grid */}
@@ -3400,7 +3456,7 @@ function AdminDashboard() {
                   <div className="flex justify-between text-slate-400">
                     <span>Island-wide Delivery:</span>
                     <span className="font-mono text-slate-200">
-                      {selectedOrderDetails.deliveryFee === 0 ? "FREE" : formatLKR(selectedOrderDetails.deliveryFee)}
+                      {selectedOrderDetails.shipping === 0 ? "FREE" : formatLKR(selectedOrderDetails.shipping)}
                     </span>
                   </div>
                   <div className="flex justify-between text-sm font-extrabold text-white pt-2 border-t border-slate-800">

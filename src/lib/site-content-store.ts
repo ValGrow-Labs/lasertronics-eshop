@@ -1,7 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import * as fs from "node:fs";
 import * as path from "node:path";
-import { timingSafeEqual } from "node:crypto";
+import { requireAdmin } from "./admin-auth";
 import { defaultSiteContent, mergeSiteContent, sanitizeSiteContentForSave, type SiteContent } from "./site-content";
 
 /**
@@ -27,24 +27,16 @@ function readSaved(): unknown {
   return null;
 }
 
-function checkPasscode(passcode: unknown): void {
-  const expected = process.env["ADMIN_PASSCODE"];
-  if (!expected) throw new Error("ADMIN_PASSCODE is not configured on the server.");
-  const a = Buffer.from(typeof passcode === "string" ? passcode : "");
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) throw new Error("Incorrect admin passcode.");
-}
-
 /** Public: current website content (saved edits merged over defaults). */
 export const getSiteContentFn = createServerFn({ method: "GET" }).handler(async (): Promise<SiteContent> => {
   return mergeSiteContent(readSaved());
 });
 
-/** Admin: save edited content. Requires the server-side ADMIN_PASSCODE. */
+/** Admin: save edited content. Requires a logged-in admin session. */
 export const saveSiteContentFn = createServerFn({ method: "POST" })
-  .validator((data: { passcode: string; content: unknown }) => data)
+  .validator((data: { content: unknown }) => data)
   .handler(async ({ data }): Promise<SiteContent> => {
-    checkPasscode(data.passcode);
+    await requireAdmin();
     const clean = sanitizeSiteContentForSave(data.content);
     const json = JSON.stringify(clean, null, 2);
     if (json.length > 200_000) throw new Error("Content is too large.");
@@ -56,9 +48,8 @@ export const saveSiteContentFn = createServerFn({ method: "POST" })
 
 /** Admin: discard all edits and go back to the original design. */
 export const resetSiteContentFn = createServerFn({ method: "POST" })
-  .validator((data: { passcode: string }) => data)
-  .handler(async ({ data }): Promise<SiteContent> => {
-    checkPasscode(data.passcode);
+  .handler(async (): Promise<SiteContent> => {
+    await requireAdmin();
     const p = getContentFilePath();
     if (fs.existsSync(p)) fs.unlinkSync(p);
     return defaultSiteContent;

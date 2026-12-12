@@ -1,6 +1,7 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { getSiteContentFn } from "@/lib/site-content-store";
 import { defaultSiteContent } from "@/lib/site-content";
+import { useSiteContent } from "@/lib/site-content-context";
 import {
   Outlet,
   Link,
@@ -23,21 +24,22 @@ import { registerLiveCategories, categories } from "../data/products";
 
 
 function NotFoundComponent() {
+  const nf = useSiteContent().store.notFound;
   return (
     <div className="flex min-h-[100dvh] items-center bg-background px-6">
       <div className="mx-auto w-full max-w-2xl text-center">
-        <p className="animate-rise text-[13px] text-muted-foreground">Error 404</p>
+        <p className="animate-rise text-[13px] text-muted-foreground">{nf.code}</p>
         <h1
           className="animate-rise mt-6 text-[clamp(2.75rem,7vw,5.5rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-foreground"
           style={{ animationDelay: "80ms" }}
         >
-          This page is not on the shelf.
+          {nf.heading}
         </h1>
         <p
           className="animate-rise mx-auto mt-8 max-w-[40ch] text-lg leading-relaxed text-muted-foreground"
           style={{ animationDelay: "160ms" }}
         >
-          The link may be old, or the product may have sold out. Try the catalogue instead.
+          {nf.text}
         </p>
         <div
           className="animate-rise mt-11 flex flex-col items-center justify-center gap-3 sm:flex-row"
@@ -47,13 +49,13 @@ function NotFoundComponent() {
             to="/shop"
             className="inline-flex h-12 items-center rounded-full bg-foreground px-7 text-[15px] font-medium text-background transition-transform duration-500 active:scale-[0.98]"
           >
-            Browse all products
+            {nf.browse}
           </Link>
           <Link
             to="/"
             className="inline-flex h-12 items-center rounded-full px-7 text-[15px] font-medium text-foreground ring-1 ring-foreground/10 transition-colors hover:bg-foreground/[0.04]"
           >
-            Go to home page
+            {nf.home}
           </Link>
         </div>
       </div>

@@ -6,9 +6,12 @@ import { useCart } from "@/lib/cart";
 import { displayCategoryName, productSku } from "@/lib/format";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { announceAdded } from "@/lib/cart-added";
+import { fmt } from "@/lib/site-content";
+import { useSiteContent } from "@/lib/site-content-context";
 
 export function ProductCard({ product, showCategory = true }: { product: Product; showCategory?: boolean }) {
   const { add } = useCart();
+  const card = useSiteContent().store.productCard;
   const imageWellRef = useRef<HTMLAnchorElement>(null);
   const [imgError, setImgError] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
@@ -93,7 +96,7 @@ export function ProductCard({ product, showCategory = true }: { product: Product
                   <span className="ml-1.5 font-medium text-destructive">-{discountPercent}%</span>
                 </>
               ) : lowStock ? (
-                <span className="font-medium text-warning">Only {product.stock} left</span>
+                <span className="font-medium text-warning">{fmt(card.lowStock, { stock: product.stock })}</span>
               ) : null}
             </p>
           </div>
@@ -101,7 +104,7 @@ export function ProductCard({ product, showCategory = true }: { product: Product
           <button
             type="button"
             onClick={handleAddToCart}
-            aria-label={isAdded ? `${product.name} added to cart` : `Add ${product.name} to cart`}
+            aria-label={fmt(isAdded ? card.addedAria : card.addAria, { name: product.name })}
             className={`group/add relative z-10 grid size-10 shrink-0 place-items-center rounded-full transition-[transform,background-color,color] duration-500 ease-[var(--ease-out-expo)] active:scale-90 ${
               isAdded
                 ? "bg-success text-white"

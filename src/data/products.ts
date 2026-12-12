@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { getRouteApi } from "@tanstack/react-router";
 import usbcCable from "@/assets/p/usbc-cable.jpg";
 import lightningCable from "@/assets/p/lightning-cable.jpg";
 import powerbank from "@/assets/p/powerbank.jpg";
@@ -153,7 +154,7 @@ export const defaultCategories: Category[] = [
   },
   {
     slug: "iot-and-microcontrollers",
-    name: "IoT and Microcontrollers",
+    name: "IoT & Microcontrollers",
     tagline: "Build connected things",
     description:
       "Dev boards, sensors and starter kits for makers, university projects and industrial IoT deployments.",
@@ -220,15 +221,47 @@ export function getCategories(): Category[] {
   return categories;
 }
 
+type LiveCategoryInput = { id?: string; slug?: string; name: string; tagline?: string; description?: string };
+
+/**
+ * The category list as registerLiveCategories() would produce it, without mutating
+ * module state. Lets the first client render match the server render (the root loader
+ * data is identical on both), which avoids a hydration mismatch.
+ */
+function mergeLiveCategories(items: LiveCategoryInput[] | undefined): Category[] {
+  if (!items || items.length === 0) return [...categories];
+  const map = new Map(liveCategoriesMap);
+  for (const item of items) {
+    const slug = item?.slug || item?.id;
+    if (!slug) continue;
+    const cat: Category = {
+      slug,
+      name: item.name,
+      tagline: item.tagline || "",
+      description: item.description || "",
+    };
+    map.set(slug, cat);
+    map.set(slug.toLowerCase(), cat);
+  }
+  return Array.from(new Set(map.values()));
+}
+
+const rootRouteApi = getRouteApi("__root__");
+
 export function useStoreCategories(): Category[] {
-  const [cats, setCats] = useState<Category[]>(() => [...categories]);
+  const root = rootRouteApi.useLoaderData() as { liveCategories?: LiveCategoryInput[] } | undefined;
+  const [cats, setCats] = useState<Category[]>(() => mergeLiveCategories(root?.liveCategories));
 
   useEffect(() => {
+    // Hydration may reuse the server's loader data without re-running the loader, so make
+    // sure the shared module list also knows the live categories, then follow later updates.
+    if (root?.liveCategories?.length) registerLiveCategories(root.liveCategories);
     setCats([...categories]);
     const unsubscribe = subscribeCategories(() => {
       setCats([...categories]);
     });
     return unsubscribe;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return cats;

@@ -16,22 +16,30 @@ services:
       - key: INTOUCH_API_BASE_URL
         value: https://shsx9584.intouchconnects.com/index.php
       - key: INTOUCH_WEBIPAN
-        value: dsfgdsg446fads2414dfs14521#((*&GHBADHS
+        sync: false
       - key: INTOUCH_CLIENT_ID
-        value: 9edba68d-2fa4-4ade-b926-54a59fdbcd80
+        sync: false
       - key: INTOUCH_CLIENT_SECRET
-        value: e218b1a9-be1c-406a-abb6-d0abcadf375d
-      - key: VITE_INTOUCH_API_BASE_URL
-        value: https://shsx9584.intouchconnects.com/index.php
-      - key: VITE_INTOUCH_WEBIPAN
-        value: dsfgdsg446fads2414dfs14521#((*&GHBADHS
-      - key: VITE_INTOUCH_CLIENT_ID
-        value: 9edba68d-2fa4-4ade-b926-54a59fdbcd80
-      - key: VITE_INTOUCH_CLIENT_SECRET
-        value: e218b1a9-be1c-406a-abb6-d0abcadf375d
+        sync: false
       - key: POS_WEBHOOK_SECRET
         sync: false
       - key: POS_ORDER_WEBHOOK_URL
         sync: false
       - key: POS_OUTBOUND_SECRET
+        sync: false
+      - key: ADMIN_PASSCODE
+        sync: false
+      - key: UPLOADS_DIR
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: ORDER_ALERT_TO
         sync: false

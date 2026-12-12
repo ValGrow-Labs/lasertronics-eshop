@@ -5,16 +5,21 @@ import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
 import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
 import { productSku } from "@/lib/format";
+import { fmt } from "@/lib/site-content";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/cart")({
-  head: () => ({
-    meta: [
-      { title: "Your Cart | Lasertronics" },
-      { name: "description", content: "Review the electronics in your Lasertronics cart before checkout." },
-      { property: "og:title", content: "Your Cart | Lasertronics" },
-      { property: "og:description", content: "Review your Lasertronics order before checkout." },
-    ],
-  }),
+  head: ({ matches }) => {
+    const seo = siteContentFromMatches(matches as never).store.cart.seo;
+    return {
+      meta: [
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+      ],
+    };
+  },
   component: CartPage,
 });
 
@@ -30,6 +35,9 @@ const checkoutButton =
 function CartPage() {
   const { items, subtotal, shipping, total, setQty, remove } = useCart();
   const itemCount = items.reduce((n, i) => n + i.qty, 0);
+  const { store } = useSiteContent();
+  const t = store.cart;
+  const common = store.common;
 
   if (items.length === 0) {
     return (
@@ -40,13 +48,13 @@ function CartPage() {
               <ShoppingBag className="size-8" strokeWidth={1.25} aria-hidden />
             </span>
             <h1 className="mt-10 text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground">
-              Your cart is empty.
+              {t.emptyHeading}
             </h1>
             <p className="mx-auto mt-6 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
-              Find parts, boards and tools in the shop, then come back here to check out.
+              {t.emptyText}
             </p>
             <Link to="/shop" className={`${ctaPrimary} mt-10`}>
-              Browse the shop
+              {common.browseShop}
               <ArrowChip />
             </Link>
           </div>
@@ -60,10 +68,10 @@ function CartPage() {
       <div className="mx-auto max-w-[105rem] px-4 pb-4 pt-10 sm:px-6 sm:pt-14">
         <div className="animate-rise">
           <h1 className="text-[clamp(2.75rem,6vw,5rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground">
-            Your cart.
+            {t.heading}
           </h1>
           <p className="mt-6 text-lg text-muted-foreground">
-            <span className="tabular">{itemCount}</span> item{itemCount === 1 ? "" : "s"}. Delivered anywhere in Sri Lanka.
+            {fmt(itemCount === 1 ? t.subtitleOne : t.subtitleMany, { count: itemCount })}
           </p>
         </div>
 
@@ -111,14 +119,14 @@ function CartPage() {
                         {product.name}
                       </Link>
                       {sku && <p className="mt-1.5 font-mono text-[12px] text-muted-foreground">{sku}</p>}
-                      <p className="mt-1.5 text-[13px] tabular text-muted-foreground">{formatLKR(product.price)} each</p>
+                      <p className="mt-1.5 text-[13px] tabular text-muted-foreground">{fmt(t.each, { price: formatLKR(product.price) })}</p>
                       <button
                         type="button"
                         onClick={() => remove(product.slug)}
                         aria-label={`Remove ${product.name} from cart`}
                         className="mt-4 text-[13px] text-muted-foreground underline-offset-4 transition-colors duration-500 hover:text-foreground hover:underline"
                       >
-                        Remove
+                        {t.remove}
                       </button>
                     </div>
 
@@ -158,37 +166,47 @@ function CartPage() {
             className={`animate-rise p-8 sm:p-10 lg:sticky lg:top-28 ${panelClass}`}
             style={{ animationDelay: "200ms" }}
           >
-            <h2 className="text-2xl font-semibold tracking-tight text-foreground">Summary</h2>
+            <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.summary}</h2>
             <dl className="mt-8 space-y-4 text-[15px]">
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Subtotal</dt>
+                <dt className="text-muted-foreground">{common.subtotal}</dt>
                 <dd className="tabular text-foreground">{formatLKR(subtotal)}</dd>
               </div>
               <div className="flex justify-between gap-4">
-                <dt className="text-muted-foreground">Delivery</dt>
+                <dt className="text-muted-foreground">{common.delivery}</dt>
                 <dd className="tabular text-foreground">
-                  {shipping === 0 ? <span className="text-success">Free</span> : formatLKR(shipping)}
+                  {shipping === 0 ? <span className="text-success">{common.free}</span> : formatLKR(shipping)}
                 </dd>
               </div>
               <div className="flex items-baseline justify-between gap-4 border-t border-foreground/[0.06] pt-6">
-                <dt className="text-lg font-medium text-foreground">Total</dt>
+                <dt className="text-lg font-medium text-foreground">{common.total}</dt>
                 <dd className="text-2xl font-semibold tabular tracking-tight text-foreground">{formatLKR(total)}</dd>
               </div>
             </dl>
             {subtotal < FREE_SHIPPING_THRESHOLD && (
               <p className="mt-6 rounded-2xl bg-foreground/[0.03] px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
-                Add <span className="font-medium tabular text-foreground">{formatLKR(FREE_SHIPPING_THRESHOLD - subtotal)}</span>{" "}
-                more for free delivery.
+                {(() => {
+                  const parts = t.addMoreForFree.split("{amount}");
+                  return parts.length === 2 ? (
+                    <>
+                      {parts[0]}
+                      <span className="font-medium tabular text-foreground">{formatLKR(FREE_SHIPPING_THRESHOLD - subtotal)}</span>
+                      {parts[1]}
+                    </>
+                  ) : (
+                    t.addMoreForFree
+                  );
+                })()}
               </p>
             )}
             <Link to="/checkout" className={`${checkoutButton} mt-8`}>
-              Checkout
+              {t.checkoutButton}
             </Link>
             <Link
               to="/shop"
               className="mt-5 block text-center text-[15px] text-muted-foreground transition-colors duration-500 hover:text-foreground"
             >
-              Continue shopping
+              {common.continueShopping}
             </Link>
           </aside>
         </div>

@@ -13,6 +13,8 @@ import {
 } from "@/data/products";
 import { fetchCategoryProductsFn, fetchAllCategoriesFn } from "@/lib/server-products";
 import { displayCategoryName, featuredOrder } from "@/lib/format";
+import { fmt } from "@/lib/site-content";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/category/$slug")({
   loader: async ({ params }) => {
@@ -42,14 +44,16 @@ export const Route = createFileRoute("/category/$slug")({
     }
     return { category, liveProducts: live };
   },
-  head: ({ loaderData }) => {
-    const name = loaderData?.category.name ?? "Category";
-    const desc = loaderData?.category.description ?? "Browse LASERTRONICS PVT LTD products.";
+  head: ({ loaderData, matches }) => {
+    const seo = siteContentFromMatches(matches as never).store.category.seo;
+    const name = loaderData?.category.name ?? seo.fallbackName;
+    const desc = loaderData?.category.description ?? seo.fallbackDescription;
+    const title = fmt(seo.titleTemplate, { name });
     return {
       meta: [
-        { title: `${name} | LASERTRONICS PVT LTD Sri Lanka` },
+        { title },
         { name: "description", content: desc },
-        { property: "og:title", content: `${name} | LASERTRONICS PVT LTD` },
+        { property: "og:title", content: title },
         { property: "og:description", content: desc },
       ],
     };
@@ -126,6 +130,9 @@ function CategoryPage() {
     setSort(newSort);
   };
 
+  const { store } = useSiteContent();
+  const t = store.category;
+  const common = store.common;
   const name = displayCategoryName(category.name);
   const otherCategories = categories.filter((c) => c.slug !== category.slug);
 
@@ -137,7 +144,7 @@ function CategoryPage() {
           <ol className="flex flex-wrap items-center gap-2">
             <li>
               <Link to="/" className="transition-colors hover:text-foreground">
-                Home
+                {common.home}
               </Link>
             </li>
             <li aria-hidden className="text-foreground/25">
@@ -145,7 +152,7 @@ function CategoryPage() {
             </li>
             <li>
               <Link to="/shop" className="transition-colors hover:text-foreground">
-                Shop
+                {common.shop}
               </Link>
             </li>
             <li aria-hidden className="text-foreground/25">
@@ -172,7 +179,7 @@ function CategoryPage() {
           </p>
         )}
         <p className="animate-rise mt-5 text-[15px] text-muted-foreground" style={{ animationDelay: "200ms" }}>
-          In stock and priced in Sri Lankan rupees.
+          {t.intro}
         </p>
       </header>
 
@@ -185,7 +192,7 @@ function CategoryPage() {
 
           <div className="flex items-center gap-3">
             <label htmlFor="category-sort" className="hidden text-[15px] text-muted-foreground sm:inline">
-              Sort by
+              {t.sortLabel}
             </label>
             <div className="relative">
               <select
@@ -194,9 +201,9 @@ function CategoryPage() {
                 onChange={(e) => handleSortChange(e.target.value as Sort)}
                 className="h-11 cursor-pointer appearance-none rounded-full bg-surface pl-5 pr-11 text-[15px] font-medium text-foreground shadow-soft outline-none ring-1 ring-foreground/[0.06] transition-shadow focus:ring-2 focus:ring-ring/40"
               >
-                <option value="featured">Featured</option>
-                <option value="price-asc">Price, low to high</option>
-                <option value="price-desc">Price, high to low</option>
+                <option value="featured">{common.featured}</option>
+                <option value="price-asc">{common.sortLowHigh}</option>
+                <option value="price-desc">{common.sortHighLow}</option>
               </select>
               <ChevronDown
                 className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
@@ -219,13 +226,13 @@ function CategoryPage() {
         ) : (
           <div className="mt-8 rounded-[2rem] bg-surface px-8 py-24 text-center shadow-soft ring-1 ring-foreground/[0.04] sm:py-32">
             <h2 className="text-[clamp(1.75rem,3.5vw,2.75rem)] font-semibold leading-tight tracking-[-0.04em] text-foreground">
-              Nothing on the shelf here today.
+              {t.emptyHeading}
             </h2>
             <p className="mx-auto mt-5 max-w-[40ch] text-lg leading-relaxed text-muted-foreground">
-              New stock arrives every week. Everything else is in the full catalogue.
+              {t.emptyText}
             </p>
             <Link to="/shop" className={`${ctaPrimary} mt-10`}>
-              Browse all products
+              {common.browseAll}
               <ArrowChip />
             </Link>
           </div>
@@ -247,10 +254,10 @@ function CategoryPage() {
                 id="other-categories-heading"
                 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground"
               >
-                Other categories.
+                {t.otherCategories}
               </h2>
               <Link to="/shop" className={ctaSecondary}>
-                All products
+                {t.allProducts}
               </Link>
             </div>
 

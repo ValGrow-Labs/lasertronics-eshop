@@ -1,6 +1,6 @@
 import type { Product } from "@/data/products";
 
-const imageCatalog: Record<string, string> = {
+const imageCatalog = {
   usbcCable: "/assets/p/usbc-cable.jpg",
   lightningCable: "/assets/p/lightning-cable.jpg",
   powerbank: "/assets/p/powerbank.jpg",
@@ -84,37 +84,34 @@ export interface InTouchCredentials {
   clientsecret: string;
 }
 
+/**
+ * InTouch credentials come from server environment variables only (never hardcoded, and
+ * never VITE_-prefixed because those are bundled into the browser). Missing values are
+ * left empty and rejected by assertInTouchConfigured() before any request is made.
+ */
 export function getInTouchConfig(): InTouchCredentials {
-  const env =
-    typeof import.meta !== "undefined"
-      ? (import.meta.env as Record<string, string | undefined>)
-      : undefined;
-  const procEnv =
-    typeof process !== "undefined"
-      ? (process.env as Record<string, string | undefined>)
-      : undefined;
+  const env = typeof process !== "undefined" ? process.env : {};
+  return {
+    baseUrl: env["INTOUCH_API_BASE_URL"] || "https://shsx9584.intouchconnects.com/index.php",
+    webipan: env["INTOUCH_WEBIPAN"] || "",
+    clientid: env["INTOUCH_CLIENT_ID"] || "",
+    clientsecret: env["INTOUCH_CLIENT_SECRET"] || "",
+  };
+}
 
-  const baseUrl =
-    env?.["VITE_INTOUCH_API_BASE_URL"] ||
-    procEnv?.["INTOUCH_API_BASE_URL"] ||
-    "https://shsx9584.intouchconnects.com/index.php";
-
-  const webipan =
-    env?.["VITE_INTOUCH_WEBIPAN"] ||
-    procEnv?.["INTOUCH_WEBIPAN"] ||
-    "dsfgdsg446fads2414dfs14521#((*&GHBADHS";
-
-  const clientid =
-    env?.["VITE_INTOUCH_CLIENT_ID"] ||
-    procEnv?.["INTOUCH_CLIENT_ID"] ||
-    "9edba68d-2fa4-4ade-b926-54a59fdbcd80";
-
-  const clientsecret =
-    env?.["VITE_INTOUCH_CLIENT_SECRET"] ||
-    procEnv?.["INTOUCH_CLIENT_SECRET"] ||
-    "e218b1a9-be1c-406a-abb6-d0abcadf375d";
-
-  return { baseUrl, webipan, clientid, clientsecret };
+function assertInTouchConfigured(config: InTouchCredentials): void {
+  const missing = (
+    [
+      ["INTOUCH_WEBIPAN", config.webipan],
+      ["INTOUCH_CLIENT_ID", config.clientid],
+      ["INTOUCH_CLIENT_SECRET", config.clientsecret],
+    ] as const
+  )
+    .filter(([, value]) => !value)
+    .map(([name]) => name);
+  if (missing.length > 0) {
+    throw new Error(`InTouch is not configured: set ${missing.join(", ")} in the server environment.`);
+  }
 }
 
 /**
@@ -125,6 +122,7 @@ export async function fetchInTouchAllProducts(
   customConfig?: Partial<InTouchCredentials>,
 ): Promise<InTouchProduct[]> {
   const config = { ...getInTouchConfig(), ...customConfig };
+  assertInTouchConfigured(config);
   const endpoint = `${config.baseUrl.replace(/\/+$/, "")}/GatAllProducts`;
 
   const formParams = new URLSearchParams({
@@ -165,6 +163,7 @@ export async function fetchInTouchProductBySku(
   customConfig?: Partial<InTouchCredentials>,
 ): Promise<InTouchProduct | null> {
   const config = { ...getInTouchConfig(), ...customConfig };
+  assertInTouchConfigured(config);
   const endpoint = `${config.baseUrl.replace(/\/+$/, "")}/GatProduct`;
 
   const formParams = new URLSearchParams({

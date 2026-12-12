@@ -1,12 +1,16 @@
 import fs from "node:fs";
 
 async function testSync() {
+  if (!process.env.INTOUCH_WEBIPAN || !process.env.INTOUCH_CLIENT_ID || !process.env.INTOUCH_CLIENT_SECRET) {
+    console.error("Set INTOUCH_WEBIPAN, INTOUCH_CLIENT_ID and INTOUCH_CLIENT_SECRET first.");
+    process.exit(1);
+  }
   console.log("Fetching live products from InTouch ERP POS...");
   const endpoint = "https://shsx9584.intouchconnects.com/index.php/GatAllProducts";
   const params = new URLSearchParams({
-    webipan: "dsfgdsg446fads2414dfs14521#((*&GHBADHS",
-    clientid: "9edba68d-2fa4-4ade-b926-54a59fdbcd80",
-    clientsecret: "e218b1a9-be1c-406a-abb6-d0abcadf375d",
+    webipan: process.env.INTOUCH_WEBIPAN ?? "",
+    clientid: process.env.INTOUCH_CLIENT_ID ?? "",
+    clientsecret: process.env.INTOUCH_CLIENT_SECRET ?? "",
   });
 
   const response = await fetch(endpoint, {

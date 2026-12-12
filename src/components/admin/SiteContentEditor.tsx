@@ -1,11 +1,10 @@
 import { useRef, useState } from "react";
 import { toast } from "sonner";
-import { Plus, Trash2, Upload, RotateCcw, Save, ExternalLink, KeyRound } from "lucide-react";
+import { Plus, Trash2, Upload, RotateCcw, Save, ExternalLink } from "lucide-react";
 import { uploadImageFn } from "@/lib/catalog-store";
 import { saveSiteContentFn, resetSiteContentFn } from "@/lib/site-content-store";
 import type { SiteContent } from "@/lib/site-content";
 
-const PASS_KEY = "lasertronics_home_editor_passcode";
 
 const inputCls =
   "w-full rounded-lg border border-slate-700 bg-slate-800/70 px-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none";
@@ -175,12 +174,9 @@ export function SiteContentEditor({
   categories: { slug: string; name: string }[];
 }) {
   const [c, setC] = useState<SiteContent>(() => structuredClone(initial));
-  const [passcode, setPasscode] = useState<string>(() =>
-    typeof window === "undefined" ? "" : sessionStorage.getItem(PASS_KEY) || "",
-  );
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
-  const [tab, setTab] = useState<"site" | "home" | "about" | "contact">("site");
+  const [tab, setTab] = useState<"site" | "home" | "about" | "contact" | "store">("site");
 
   const update = (fn: (draft: SiteContent) => void) => {
     setC((prev) => {
@@ -191,24 +187,10 @@ export function SiteContentEditor({
     setDirty(true);
   };
 
-  const rememberPass = (v: string) => {
-    setPasscode(v);
-    if (typeof window !== "undefined") sessionStorage.setItem(PASS_KEY, v);
-  };
-
-  const requirePass = () => {
-    if (!passcode.trim()) {
-      toast.error("Enter the server admin passcode first");
-      return false;
-    }
-    return true;
-  };
-
   const save = async () => {
-    if (!requirePass()) return;
     try {
       setSaving(true);
-      const saved = await saveSiteContentFn({ data: { passcode, content: c } });
+      const saved = await saveSiteContentFn({ data: { content: c } });
       setC(structuredClone(saved));
       setDirty(false);
       toast.success("Website content saved. It is live now.");
@@ -220,11 +202,10 @@ export function SiteContentEditor({
   };
 
   const reset = async () => {
-    if (!requirePass()) return;
     if (!window.confirm("Discard ALL website content edits and go back to the original text and images?")) return;
     try {
       setSaving(true);
-      const def = await resetSiteContentFn({ data: { passcode } });
+      const def = await resetSiteContentFn();
       setC(structuredClone(def));
       setDirty(false);
       toast.success("Website content reset to the original");
@@ -245,17 +226,9 @@ export function SiteContentEditor({
     <div className="space-y-5">
       {/* Sticky action bar */}
       <div className="sticky top-14 z-20 flex flex-wrap items-center gap-3 rounded-2xl border border-slate-800 bg-slate-950/95 p-3 backdrop-blur">
-        <div className="flex min-w-[220px] flex-1 items-center gap-2">
-          <KeyRound className="size-4 shrink-0 text-slate-500" />
-          <input
-            type="password"
-            className={inputCls}
-            placeholder="Server admin passcode (ADMIN_PASSCODE)"
-            value={passcode}
-            onChange={(e) => rememberPass(e.target.value)}
-            autoComplete="off"
-          />
-        </div>
+        <p className="min-w-[200px] flex-1 text-xs text-slate-400">
+          {dirty ? "You have unsaved changes." : "All changes are saved."}
+        </p>
         <a
           href="/"
           target="_blank"
@@ -289,6 +262,7 @@ export function SiteContentEditor({
           ["home", "Home page"],
           ["about", "About page"],
           ["contact", "Contact page"],
+          ["store", "Shop & Store pages"],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -609,6 +583,8 @@ export function SiteContentEditor({
         </div>
       )}
 
+      {tab === "store" && <StoreFields c={c} update={update} />}
+
       {tab === "contact" && (
         <div className="space-y-5">
           <Section title="Browser tab and Google search text (SEO)">
@@ -648,6 +624,235 @@ export function SiteContentEditor({
           </Section>
         </div>
       )}
+    </div>
+  );
+}
+
+
+// ---------------------------------------------------------------------------
+// Shop & Store pages (shop, category, product, cart, checkout, 404)
+// ---------------------------------------------------------------------------
+
+/** [path inside content.store, label shown to the editor, multi-line?] */
+type StoreField = [path: string, label: string, multiline?: boolean];
+
+const PH = "Keep the {words in curly braces} as they are: the site fills them in automatically.";
+
+const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] = [
+  {
+    title: "Shared words (used on several pages)",
+    fields: [
+      ["common.home", "Breadcrumb: Home"],
+      ["common.shop", "Breadcrumb: Shop"],
+      ["common.browseShop", "Button: Browse the shop"],
+      ["common.browseAll", "Button: Browse all products"],
+      ["common.continueShopping", "Link: Continue shopping"],
+      ["common.subtotal", "Word: Subtotal"],
+      ["common.delivery", "Word: Delivery"],
+      ["common.free", "Word: Free"],
+      ["common.total", "Word: Total"],
+      ["common.featured", "Sort option: Featured"],
+      ["common.sortLowHigh", "Sort option: price low to high"],
+      ["common.sortHighLow", "Sort option: price high to low"],
+      ["common.clearFilters", "Button: Clear filters"],
+      ["common.showMore", "Button: Show more"],
+    ],
+  },
+  {
+    title: "Shop page (/shop)",
+    fields: [
+      ["shop.seo.title", "Browser tab title"],
+      ["shop.seo.description", "Google description", true],
+      ["shop.heading", "Main heading (all products)"],
+      ["shop.headingFallback", "Heading when a category has no name"],
+      ["shop.intro", "Intro text", true],
+      ["shop.searchLabel", "Search box (screen-reader label)"],
+      ["shop.searchPlaceholder", "Search box placeholder"],
+      ["shop.clearSearchLabel", "Clear-search button (screen-reader label)"],
+      ["shop.priceLabel", "Price menu label"],
+      ["shop.sortLabel", "Sort menu label"],
+      ["shop.categoryLabel", "Category bar label"],
+      ["shop.allLabel", "Category bar: All"],
+      ["shop.priceBuckets.any", "Price option: any"],
+      ["shop.priceBuckets.under1k", "Price option: under 1,000"],
+      ["shop.priceBuckets.from1kTo5k", "Price option: 1,000 to 5,000"],
+      ["shop.priceBuckets.from5kTo15k", "Price option: 5,000 to 15,000"],
+      ["shop.priceBuckets.over15k", "Price option: over 15,000"],
+      ["shop.emptyHeading", "No results: heading"],
+      ["shop.emptyText", "No results: text", true],
+    ],
+  },
+  {
+    title: "Category pages (/category/...)",
+    hint: "Category names and descriptions come from the Categories tab.",
+    fields: [
+      ["category.seo.titleTemplate", "Browser tab title ({name} = category name)"],
+      ["category.seo.fallbackName", "Name used if the category is missing"],
+      ["category.seo.fallbackDescription", "Google description if the category has none", true],
+      ["category.intro", "Line under the heading"],
+      ["category.sortLabel", "Sort menu label"],
+      ["category.emptyHeading", "Empty category: heading"],
+      ["category.emptyText", "Empty category: text", true],
+      ["category.otherCategories", "Heading: other categories"],
+      ["category.allProducts", "Button: all products"],
+    ],
+  },
+  {
+    title: "Product page (/product/...)",
+    hint: "Product names, prices, descriptions and specifications come from the Products tab.",
+    fields: [
+      ["product.seo.titleTemplate", "Browser tab title ({name} = product name)"],
+      ["product.seo.fallbackTitle", "Browser tab title if the product is missing"],
+      ["product.seo.fallbackDescription", "Google description if the product has none", true],
+      ["product.skuLabel", "SKU line ({sku})"],
+      ["product.lowStock", "Low-stock line ({stock})"],
+      ["product.inStock", "In stock"],
+      ["product.outOfStock", "Out of stock"],
+      ["product.quantityLabel", "Quantity label"],
+      ["product.subtotalLabel", "Subtotal label"],
+      ["product.addToCart", "Button: Add to cart"],
+      ["product.addedToCart", "Button after adding"],
+      ["product.buyNow", "Button: Buy now"],
+      ["product.overviewTitle", "Heading: Overview"],
+      ["product.specsTitle", "Heading: Specifications"],
+      ["product.deliveryTitle", "Heading: Delivery and pickup"],
+      ["product.deliveryHeading", "Delivery title"],
+      ["product.deliveryText", "Delivery text ({threshold} = free-delivery amount)"],
+      ["product.pickupHeading", "Pickup title"],
+      ["product.pickupText", "Pickup text", true],
+      ["product.questionsTitle", "Questions / bulk orders title"],
+      ["product.phoneLabel", "Phone number shown"],
+      ["product.phoneHref", "Phone link (tel:+94...)"],
+      ["product.moreIn", "Related heading ({category})"],
+      ["product.fallbackCategory", "Word used if the category is unknown"],
+      ["product.seeAll", "Link: See all"],
+    ],
+  },
+  {
+    title: "Product cards (small cards in lists)",
+    fields: [
+      ["productCard.lowStock", "Low-stock line ({stock})"],
+      ["productCard.addedAria", "Added message for screen readers ({name})"],
+      ["productCard.addAria", "Add button label for screen readers ({name})"],
+    ],
+  },
+  {
+    title: "Cart page (/cart)",
+    fields: [
+      ["cart.seo.title", "Browser tab title"],
+      ["cart.seo.description", "Google description", true],
+      ["cart.emptyHeading", "Empty cart: heading"],
+      ["cart.emptyText", "Empty cart: text", true],
+      ["cart.heading", "Heading"],
+      ["cart.subtitleOne", "Line under heading, 1 item ({count})"],
+      ["cart.subtitleMany", "Line under heading, many items ({count})"],
+      ["cart.each", "Price per item ({price})"],
+      ["cart.remove", "Button: Remove"],
+      ["cart.summary", "Heading: Summary"],
+      ["cart.addMoreForFree", "Free-delivery nudge ({amount})"],
+      ["cart.checkoutButton", "Button: Checkout"],
+    ],
+  },
+  {
+    title: "Checkout page (/checkout)",
+    fields: [
+      ["checkout.seo.title", "Browser tab title"],
+      ["checkout.seo.description", "Google description", true],
+      ["checkout.heading", "Heading"],
+      ["checkout.intro", "Intro ({threshold} = free-delivery amount)", true],
+      ["checkout.deliveryDetails", "Heading: Delivery details"],
+      ["checkout.fields.name.label", "Field: name"],
+      ["checkout.fields.name.placeholder", "Field: name example"],
+      ["checkout.fields.email.label", "Field: email"],
+      ["checkout.fields.email.placeholder", "Field: email example"],
+      ["checkout.fields.phone.label", "Field: phone"],
+      ["checkout.fields.phone.placeholder", "Field: phone example"],
+      ["checkout.fields.address.label", "Field: address"],
+      ["checkout.fields.address.placeholder", "Field: address example"],
+      ["checkout.fields.city.label", "Field: city"],
+      ["checkout.fields.city.placeholder", "Field: city example"],
+      ["checkout.fields.postal.label", "Field: postal code"],
+      ["checkout.fields.postal.placeholder", "Field: postal code example"],
+      ["checkout.validation.missing", "Error when empty ({field})"],
+      ["checkout.validation.invalid", "Error when invalid ({field})"],
+      ["checkout.paymentMethod", "Heading: Payment method"],
+      ["checkout.payment.cod.label", "Payment: cash on delivery"],
+      ["checkout.payment.cod.note", "Payment: cash on delivery note", true],
+      ["checkout.payment.bank.label", "Payment: bank transfer"],
+      ["checkout.payment.bank.note", "Payment: bank transfer note", true],
+      ["checkout.payment.card.label", "Payment: card on delivery"],
+      ["checkout.payment.card.note", "Payment: card on delivery note", true],
+      ["checkout.yourOrder", "Heading: Your order"],
+      ["checkout.qty", "Quantity line ({qty})"],
+      ["checkout.offlineNote", "Offline warning", true],
+      ["checkout.offlineButton", "Button when offline"],
+      ["checkout.placeOrder", "Button: Place order"],
+      ["checkout.placing", "Button while sending"],
+      ["checkout.callNote", "Note under the button", true],
+      ["checkout.toastSuccess", "Success pop-up ({id} = order number)"],
+      ["checkout.toastFail", "Failure pop-up"],
+    ],
+  },
+  {
+    title: "After ordering and empty checkout",
+    fields: [
+      ["checkout.confirmation.heading", "Confirmation heading"],
+      ["checkout.confirmation.orderNumber", "Order number line ({id})"],
+      ["checkout.confirmation.thanks", "Thank-you text ({name}, {amount})", true],
+      ["checkout.confirmation.phoneLabel", "Phone label"],
+      ["checkout.confirmation.deliverTo", "Deliver-to label"],
+      ["checkout.confirmation.callNote", "We-will-phone-you note", true],
+      ["checkout.empty.heading", "Empty checkout: heading"],
+      ["checkout.empty.text", "Empty checkout: text", true],
+    ],
+  },
+  {
+    title: "Page not found (404)",
+    fields: [
+      ["notFound.code", "Small label"],
+      ["notFound.heading", "Heading"],
+      ["notFound.text", "Text", true],
+      ["notFound.browse", "Button: browse"],
+      ["notFound.home", "Button: home"],
+    ],
+  },
+];
+
+function getPath(obj: unknown, path: string): string {
+  let cur: unknown = obj;
+  for (const k of path.split(".")) cur = (cur as Record<string, unknown> | undefined)?.[k];
+  return typeof cur === "string" ? cur : "";
+}
+
+function setPath(obj: unknown, path: string, value: string): void {
+  const keys = path.split(".");
+  let cur = obj as Record<string, unknown>;
+  for (const k of keys.slice(0, -1)) cur = cur[k] as Record<string, unknown>;
+  cur[keys[keys.length - 1]!] = value;
+}
+
+function StoreFields({ c, update }: { c: SiteContent; update: (fn: (draft: SiteContent) => void) => void }) {
+  return (
+    <div className="space-y-5">
+      <p className="rounded-xl border border-blue-900/50 bg-blue-950/30 px-4 py-3 text-xs leading-relaxed text-blue-200">
+        {PH} Prices, product names, categories and orders are managed in their own tabs. Payment methods, form rules and
+        shipping rules stay as they are; only their wording changes here.
+      </p>
+      {STORE_SECTIONS.map((sec) => (
+        <Section key={sec.title} title={sec.title} hint={sec.hint ?? ""}>
+          <div className="grid gap-3 md:grid-cols-2">
+            {sec.fields.map(([path, label, multiline]) => (
+              <Text
+                key={path}
+                label={label}
+                multiline={!!multiline}
+                value={getPath(c.store, path)}
+                onChange={(v) => update((d) => setPath(d.store, path, v))}
+              />
+            ))}
+          </div>
+        </Section>
+      ))}
     </div>
   );
 }

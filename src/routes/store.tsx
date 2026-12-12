@@ -7,6 +7,7 @@ import {
   registerLiveCategories,
 } from "@/data/products";
 import { fetchAllProductsFn, fetchAllCategoriesFn } from "@/lib/server-products";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/store")({
   loader: async () => {
@@ -27,27 +28,23 @@ export const Route = createFileRoute("/store")({
     }
     return { liveProducts: defaultFallbackProducts };
   },
-  head: () => ({
-    meta: [
-      { title: "LASERTRONICS PVT LTD | Electronics, IoT & Repair Store Sri Lanka" },
-      {
-        name: "description",
-        content:
-          "Shop mobile accessories, electronic components, TV accessories, IoT boards and repair kits in Sri Lanka. Genuine stock, LKR pricing, island-wide delivery.",
-      },
-      { property: "og:title", content: "LASERTRONICS PVT LTD | Electronics Store Sri Lanka" },
-      {
-        property: "og:description",
-        content:
-          "Components, accessories and bench tools for makers, technicians and businesses across Sri Lanka.",
-      },
-    ],
-  }),
+  head: ({ matches }) => {
+    const seo = siteContentFromMatches(matches as never).home.seo;
+    return {
+      meta: [
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+      ],
+    };
+  },
   component: Index,
 });
 
 function Index() {
   const { liveProducts } = Route.useLoaderData();
+  const { home: homeContent } = useSiteContent();
   const allProducts = (liveProducts && liveProducts.length > 0 ? liveProducts : defaultFallbackProducts).filter(
     (p) => (p.stock || 0) > 0,
   );
@@ -55,7 +52,7 @@ function Index() {
 
   return (
     <SiteLayout>
-      <HomePage products={allProducts} />
+      <HomePage products={allProducts} content={homeContent} />
     </SiteLayout>
   );
 }
