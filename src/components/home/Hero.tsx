@@ -1,13 +1,10 @@
-import { Link } from "@tanstack/react-router";
 import { HeroSlideshow } from "@/components/home/HeroSlideshow";
+import { ContentLink } from "@/components/home/ContentLink";
 import { ArrowChip, ctaAccent, ctaSecondary } from "@/components/Cta";
+import type { HomeContent } from "@/lib/site-content";
 
-const facts = [
-  { label: "Island-wide delivery", detail: "Free over LKR 15,000" },
-  { label: "Colombo 11 store", detail: "Mon to Sat, 9 AM to 7 PM" },
-];
-
-export function Hero({ itemCount: _itemCount }: { itemCount?: number }) {
+export function Hero({ content, itemCount: _itemCount }: { content: HomeContent["hero"]; itemCount?: number }) {
+  const facts = content.facts;
   return (
     <section className="px-4 pt-8 sm:px-6 sm:pt-12">
       <div className="mx-auto grid max-w-[105rem] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14 xl:gap-20">
@@ -15,10 +12,10 @@ export function Hero({ itemCount: _itemCount }: { itemCount?: number }) {
         <div className="px-1 lg:py-8">
           <h1 className="text-[clamp(3rem,7.2vw,6.5rem)] font-semibold leading-[0.95] tracking-[-0.055em] text-foreground">
             <span className="animate-word" style={{ animationDelay: "120ms" }}>
-              Build
+              {content.titleLine1}
             </span>{" "}
             <span className="animate-word text-primary" style={{ animationDelay: "240ms" }}>
-              anything.
+              {content.titleAccent}
             </span>
           </h1>
 
@@ -26,17 +23,17 @@ export function Hero({ itemCount: _itemCount }: { itemCount?: number }) {
             className="animate-rise mt-6 max-w-[38ch] text-lg leading-relaxed text-muted-foreground sm:text-xl"
             style={{ animationDelay: "360ms" }}
           >
-            Components, boards and repair tools, priced in rupees and delivered across Sri Lanka.
+            {content.subtitle}
           </p>
 
           <div className="animate-rise mt-9 flex flex-col gap-3 sm:flex-row" style={{ animationDelay: "480ms" }}>
-            <Link to="/shop" className={`${ctaAccent} justify-between sm:justify-start`}>
-              Shop all products
+            <ContentLink href={content.primaryCta.href} className={`${ctaAccent} justify-between sm:justify-start`}>
+              {content.primaryCta.label}
               <ArrowChip />
-            </Link>
-            <a href="#categories" className={`${ctaSecondary} justify-center`}>
-              Explore categories
-            </a>
+            </ContentLink>
+            <ContentLink href={content.secondaryCta.href} className={`${ctaSecondary} justify-center`}>
+              {content.secondaryCta.label}
+            </ContentLink>
           </div>
 
           <dl
@@ -55,7 +52,7 @@ export function Hero({ itemCount: _itemCount }: { itemCount?: number }) {
         {/* Department slideshow */}
         <div className="animate-rise" style={{ animationDelay: "200ms" }}>
           <div className="rounded-[2.5rem] bg-foreground/[0.035] p-2 ring-1 ring-foreground/[0.05] sm:p-2.5">
-            <HeroSlideshow />
+            <HeroSlideshow slides={content.slides} />
           </div>
         </div>
       </div>

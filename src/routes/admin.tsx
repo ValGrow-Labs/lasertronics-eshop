@@ -35,6 +35,9 @@ import { PricingCalculatorModal } from "@/components/admin/PricingCalculatorModa
 import { BulkImportDialog } from "@/components/admin/BulkImportDialog";
 import { ImageUploadDialog } from "@/components/admin/ImageUploadDialog";
 import { PosCategoryImportModal } from "@/components/admin/PosCategoryImportModal";
+import { SiteContentEditor } from "@/components/admin/SiteContentEditor";
+import { getSiteContentFn } from "@/lib/site-content-store";
+import { Home as HomeIcon } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
   LayoutDashboard,
@@ -120,7 +123,8 @@ import {
 
 export const Route = createFileRoute("/admin")({
   loader: async () => {
-    return await fetchAdminCatalogFn();
+    const [catalog, siteContent] = await Promise.all([fetchAdminCatalogFn(), getSiteContentFn()]);
+    return { ...catalog, siteContent };
   },
   component: AdminDashboard,
 });
@@ -168,7 +172,7 @@ function AdminDashboard() {
   const [media, setMedia] = useState<MediaRecord[]>(initialData.media);
   const [orders, setOrders] = useState<OrderRecord[]>(initialData.orders || []);
   const [activeTab, setActiveTab] = useState<
-    "overview" | "orders" | "products" | "categories" | "pricing" | "images"
+    "overview" | "orders" | "products" | "categories" | "pricing" | "images" | "home"
   >("overview");
   const [isRefreshing, setIsRefreshing] = useState(false);
 
@@ -900,6 +904,18 @@ function AdminDashboard() {
                   </span>
                 )}
               </button>
+
+              <button
+                onClick={() => setActiveTab("home")}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold shrink-0 whitespace-nowrap transition-all cursor-pointer ${
+                  activeTab === "home"
+                    ? "bg-blue-600 text-white shadow-md shadow-blue-600/30"
+                    : "text-slate-400 hover:text-slate-200 hover:bg-slate-800/60"
+                }`}
+              >
+                <HomeIcon className="size-3.5 shrink-0" />
+                <span>Website Content</span>
+              </button>
             </div>
 
             {/* Quick Primary Actions (Tablet & Desktop only; on mobile, +Add is in header) */}
@@ -943,6 +959,16 @@ function AdminDashboard() {
 
       {/* Main Content Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+        {/* ============================================================== */}
+        {/* TAB: HOME PAGE EDITOR */}
+        {/* ============================================================== */}
+        {activeTab === "home" && (
+          <SiteContentEditor
+            initial={initialData.siteContent}
+            categories={categories.map((c) => ({ slug: c.id, name: c.name }))}
+          />
+        )}
+
         {/* ============================================================== */}
         {/* TAB 1: OVERVIEW */}
         {/* ============================================================== */}

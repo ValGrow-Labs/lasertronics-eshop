@@ -9,94 +9,23 @@ import { ArrowChip, ctaOnDark, ctaPrimary } from "@/components/Cta";
 import { AutoVideo } from "@/components/AutoVideo";
 import { useStoreCategories, type Product } from "@/data/products";
 import { displayCategoryName } from "@/lib/format";
-import esp32Image from "@/assets/p/esp32.jpg";
-import solderingImage from "@/assets/p/soldering-station.jpg";
-import capacitorImage from "@/assets/p/capacitor-kit.jpg";
-import tvImage from "@/assets/p/tv-keyboard.jpg";
-import mobileImage from "@/assets/hero-2.jpg";
-import wifiSensorImage from "@/assets/p/wifi-sensor.jpg";
-import nodemcuImage from "@/assets/p/nodemcu.jpg";
-import breadboardImage from "@/assets/p/breadboard.jpg";
-import toolkitImage from "@/assets/p/repair-toolkit.jpg";
+import { ContentLink } from "@/components/home/ContentLink";
+import type { HomeContent } from "@/lib/site-content";
+import fallbackServiceImage from "@/assets/p/wifi-sensor.jpg";
 
-type Tile = {
-  slug: string;
-  copy: string;
-  image: string;
-  /** Background sampled from the photo so the feathered image melts into the tile */
-  tone?: string;
-  dark?: boolean;
-  span: string;
-  imageClass: string;
-};
-
-const tiles: Tile[] = [
+/** Layout of the 5 category tiles (editable text/images come from HomeContent). */
+const tileLayout = [
   {
-    slug: "iot-and-microcontrollers",
-    copy: "ESP32, Arduino, sensors and starter kits.",
-    image: esp32Image,
     tone: "#f7f7f7",
+    dark: false,
     span: "md:col-span-2 lg:col-span-7 lg:row-span-2 min-h-[26rem] lg:min-h-0",
     imageClass: "inset-x-0 bottom-0 mx-auto h-[68%] w-auto max-w-none lg:h-[74%]",
   },
-  {
-    slug: "repair-kits",
-    copy: "Soldering stations, drivers and ESD-safe tools.",
-    image: solderingImage,
-    tone: "#e2e2e2",
-    span: "lg:col-span-5 min-h-[22rem]",
-    imageClass: "-bottom-6 -right-6 h-[78%] w-auto",
-  },
-  {
-    slug: "mobile-accessories",
-    copy: "Fast chargers, cables and power banks.",
-    image: mobileImage,
-    dark: true,
-    span: "lg:col-span-5 min-h-[22rem]",
-    imageClass: "inset-0 size-full object-cover object-[80%_50%]",
-  },
-  {
-    slug: "electronics",
-    copy: "Capacitors, resistors, relays and modules.",
-    image: capacitorImage,
-    tone: "#e8e9ed",
-    span: "lg:col-span-6 min-h-[22rem]",
-    imageClass: "-bottom-8 -right-4 h-[82%] w-auto",
-  },
-  {
-    slug: "tv-accessories",
-    copy: "HDMI, remotes, mounts and streaming.",
-    image: tvImage,
-    tone: "#cfd3d4",
-    span: "lg:col-span-6 min-h-[22rem]",
-    imageClass: "-bottom-6 -right-6 h-[80%] w-auto",
-  },
-];
-
-const services = [
-  {
-    image: wifiSensorImage,
-    title: "IoT deployments",
-    copy: "Sensor nodes, gateways and cloud hookups for farms, factories and buildings.",
-  },
-  {
-    image: nodemcuImage,
-    title: "Embedded hardware",
-    copy: "Microcontroller selection, board design and parts sourcing, from prototype to production run.",
-  },
-  {
-    image: breadboardImage,
-    title: "Prototyping supply",
-    copy: "Components, PCBs and breadboarding stock for labs, universities and student projects.",
-  },
-  {
-    image: toolkitImage,
-    title: "Repair benches",
-    copy: "Soldering stations, ESD gear and tooling for service centres and repair technicians.",
-  },
-];
-
-const MAP_URL = "https://www.google.com/maps/search/?api=1&query=91+1st+Cross+St%2C+Colombo+00110%2C+Sri+Lanka";
+  { tone: "#e2e2e2", dark: false, span: "lg:col-span-5 min-h-[22rem]", imageClass: "-bottom-6 -right-6 h-[78%] w-auto" },
+  { tone: undefined, dark: true, span: "lg:col-span-5 min-h-[22rem]", imageClass: "inset-0 size-full object-cover object-[80%_50%]" },
+  { tone: "#e8e9ed", dark: false, span: "lg:col-span-6 min-h-[22rem]", imageClass: "-bottom-8 -right-4 h-[82%] w-auto" },
+  { tone: "#cfd3d4", dark: false, span: "lg:col-span-6 min-h-[22rem]", imageClass: "-bottom-6 -right-6 h-[80%] w-auto" },
+] as const;
 
 /** One product per distinct photo, round-robin across categories, so the row never repeats an image. */
 function pickShowcase(products: Product[], limit: number): Product[] {
@@ -134,7 +63,7 @@ function pickShowcase(products: Product[], limit: number): Product[] {
   return out;
 }
 
-export function HomePage({ products }: { products: Product[] }) {
+export function HomePage({ products, content }: { products: Product[]; content: HomeContent }) {
   const categories = useStoreCategories();
   const railRef = useRef<HTMLDivElement>(null);
 
@@ -148,9 +77,10 @@ export function HomePage({ products }: { products: Product[] }) {
 
   return (
     <>
-      <Hero itemCount={products.length} />
+      <Hero content={content.hero} itemCount={products.length} />
 
       {/* Category bento */}
+      {content.categories.visible && (
       <section id="categories" className="scroll-mt-28 px-3 pt-24 sm:px-6 sm:pt-32" aria-labelledby="categories-heading">
         <div className="mx-auto max-w-[105rem]">
           <div className="reveal px-1">
@@ -158,17 +88,19 @@ export function HomePage({ products }: { products: Product[] }) {
               id="categories-heading"
               className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground"
             >
-              Everything for the bench.
+              {content.categories.heading}
             </h2>
             <p className="mt-4 max-w-[48ch] text-[17px] leading-relaxed text-muted-foreground">
-              Every department, one counter. Pick a range to see what is on the shelf today.
+              {content.categories.subheading}
             </p>
           </div>
 
           <div className="mt-10 grid gap-4 md:grid-cols-2 lg:auto-rows-[21rem] lg:grid-cols-12">
-            {tiles.map((t, i) => {
-              const cat = categories.find((c) => c.slug === t.slug);
-              const name = displayCategoryName(cat?.name ?? t.slug.replace(/-/g, " "));
+            {content.categories.tiles.map((c, i) => {
+              const layout = tileLayout[i % tileLayout.length]!;
+              const t = { ...layout, slug: c.slug, copy: c.copy, image: c.image };
+              const cat = categories.find((x) => x.slug === t.slug);
+              const name = c.title || displayCategoryName(cat?.name ?? t.slug.replace(/-/g, " "));
               return (
                 <Link
                   key={t.slug}
@@ -216,9 +148,10 @@ export function HomePage({ products }: { products: Product[] }) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Showcase rail */}
-      {showcase.length > 0 && (
+      {content.shelf.visible && showcase.length > 0 && (
         <section className="pt-20 sm:pt-28" aria-labelledby="rail-heading">
           <div className="px-3 sm:px-6">
           <div className="reveal mx-auto flex max-w-[105rem] items-end justify-between gap-6 px-1">
@@ -227,10 +160,10 @@ export function HomePage({ products }: { products: Product[] }) {
                 id="rail-heading"
                 className="text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-none tracking-[-0.045em] text-foreground"
               >
-                On the shelf now.
+                {content.shelf.heading}
               </h2>
               <p className="mt-4 max-w-[40ch] text-[17px] text-muted-foreground">
-                A few things from each department, ready to ship today.
+                {content.shelf.subheading}
               </p>
             </div>
             <div className="hidden shrink-0 gap-2 sm:flex">
@@ -268,7 +201,7 @@ export function HomePage({ products }: { products: Product[] }) {
               className="group flex w-[16.5rem] shrink-0 snap-start flex-col justify-end rounded-[1.75rem] bg-primary p-8 text-primary-foreground transition-colors duration-500 hover:bg-primary-dark sm:w-[18.5rem]"
             >
               <span className="text-2xl font-semibold leading-tight tracking-tight">
-                See all products
+                {content.shelf.seeAllLabel}
               </span>
               <span className="mt-6 grid size-11 place-items-center rounded-full bg-white/15 transition-transform duration-700 ease-[var(--ease-out-expo)] group-hover:translate-x-1">
                 <ArrowRight className="size-5" strokeWidth={1.5} />
@@ -278,9 +211,10 @@ export function HomePage({ products }: { products: Product[] }) {
         </section>
       )}
 
-      <PromoBanners />
+      {content.promos.visible && <PromoBanners content={content.promos} />}
 
       {/* Brand value statement banner with responsive typography & spacing */}
+      {content.brand.visible && (
       <section className="px-3 pt-16 sm:px-6 sm:pt-24 lg:pt-28" aria-label="About the store">
         <div className="reveal relative isolate mx-auto max-w-[105rem] overflow-hidden rounded-[2rem] bg-ink px-6 py-12 text-ink-foreground sm:rounded-[2.5rem] sm:px-12 sm:py-16 lg:px-16 lg:py-20">
           <span
@@ -289,18 +223,20 @@ export function HomePage({ products }: { products: Product[] }) {
           />
           <div className="max-w-4xl">
             <h2 className="text-[clamp(1.75rem,3.8vw,3.25rem)] font-semibold leading-[1.12] tracking-[-0.04em] text-white">
-              One shop for the whole build.
+              {content.brand.heading}
             </h2>
             <p className="mt-4 max-w-[48ch] text-[clamp(1rem,1.8vw,1.25rem)] leading-relaxed text-ink-foreground/60 sm:mt-5">
-              From a single resistor to a full repair bench, packed in Colombo and delivered anywhere on the island.
+              {content.brand.copy}
             </p>
           </div>
         </div>
       </section>
+      )}
 
-      <GoogleReviewsSection />
+      {content.reviews.visible && <GoogleReviewsSection content={content.reviews} />}
 
       {/* Services */}
+      {content.services.visible && (
       <section id="services" className="scroll-mt-28 px-3 pt-24 sm:px-6 sm:pt-32" aria-labelledby="services-heading">
         <div className="mx-auto grid max-w-[105rem] gap-10 px-1 lg:grid-cols-[0.85fr_1.15fr] lg:gap-16">
           <div className="reveal lg:sticky lg:top-32 lg:self-start">
@@ -308,29 +244,28 @@ export function HomePage({ products }: { products: Product[] }) {
               id="services-heading"
               className="max-w-[12ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground"
             >
-              Need more than parts?
+              {content.services.heading}
             </h2>
             <p className="mt-6 max-w-[40ch] text-[17px] leading-relaxed text-muted-foreground">
-              Our engineers source in bulk, quote for labs and workshops, and help plan hardware projects from the first board
-              to the last unit.
+              {content.services.copy}
             </p>
-            <Link to="/contact" className={`${ctaPrimary} mt-8`}>
-              Talk to an engineer
+            <ContentLink href={content.services.ctaHref} className={`${ctaPrimary} mt-8`}>
+              {content.services.ctaLabel}
               <ArrowChip />
-            </Link>
+            </ContentLink>
           </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
-            {services.map((s, i) => (
+            {content.services.items.map((s, i) => (
               <div
-                key={s.title}
+                key={`${s.title}-${i}`}
                 className={`reveal group rounded-[2rem] bg-foreground/[0.03] p-1.5 ring-1 ring-foreground/[0.05] ${i % 2 === 1 ? "sm:translate-y-8" : ""}`}
                 style={{ ["--reveal-delay" as string]: `${i * 90}ms` }}
               >
                 <div className="flex h-full flex-col rounded-[calc(2rem-0.375rem)] bg-surface p-2.5 shadow-[inset_0_1px_1px_rgba(255,255,255,0.9)] transition-shadow duration-700 group-hover:shadow-card">
                   <span className="block aspect-[16/10] overflow-hidden rounded-[1.25rem] bg-muted">
                     <img
-                      src={s.image}
+                      src={s.image || fallbackServiceImage}
                       alt=""
                       loading="lazy"
                       className="size-full object-cover mix-blend-multiply transition-transform duration-[1200ms] ease-[var(--ease-out-expo)] group-hover:scale-[1.06]"
@@ -346,11 +281,13 @@ export function HomePage({ products }: { products: Product[] }) {
           </div>
         </div>
       </section>
+      )}
 
       {/* Visit */}
+      {content.visit.visible && (
       <section className="px-3 pt-28 sm:px-6 sm:pt-36" aria-labelledby="visit-heading">
         <div className="reveal relative isolate mx-auto flex min-h-[30rem] max-w-[105rem] items-end overflow-hidden rounded-[2.5rem] bg-ink sm:min-h-[34rem]">
-          <AutoVideo src="/videos/solder.mp4" poster="/videos/solder.jpg" className="absolute inset-0 -z-20 size-full object-cover" />
+          <AutoVideo src={content.visit.video} poster={content.visit.poster} className="absolute inset-0 -z-20 size-full object-cover" />
           <span className="absolute inset-0 -z-10 bg-gradient-to-t from-ink via-ink/50 to-ink/10" aria-hidden />
           <div className="w-full p-7 sm:p-12 lg:flex lg:items-end lg:justify-between lg:gap-12 lg:p-14">
             <div>
@@ -358,25 +295,26 @@ export function HomePage({ products }: { products: Product[] }) {
                 id="visit-heading"
                 className="max-w-[14ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-white"
               >
-                Come see us in Colombo 11.
+                {content.visit.heading}
               </h2>
-              <p className="mt-5 text-[17px] text-white/70">91 1st Cross St. Monday to Saturday, 9 AM to 7 PM.</p>
+              <p className="mt-5 text-[17px] text-white/70">{content.visit.address}</p>
             </div>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row lg:mt-0 lg:shrink-0">
-              <a href={MAP_URL} target="_blank" rel="noreferrer" className={ctaOnDark}>
-                Get directions
+              <a href={content.visit.directionsUrl} target="_blank" rel="noreferrer" className={ctaOnDark}>
+                {content.visit.directionsLabel}
                 <ArrowChip tone="dark" />
               </a>
               <a
-                href="tel:+94777882156"
+                href={content.visit.phoneHref}
                 className="inline-flex h-12 items-center justify-center rounded-full px-6 text-[15px] font-medium text-white ring-1 ring-white/25 transition-colors duration-500 hover:bg-white/10"
               >
-                +94 77 788 2156
+                {content.visit.phoneLabel}
               </a>
             </div>
           </div>
         </div>
       </section>
+      )}
     </>
   );
 }

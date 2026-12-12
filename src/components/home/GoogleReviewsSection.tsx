@@ -57,7 +57,7 @@ function Stars({ value, className = "size-4" }: { value: number; className?: str
  * Real Google Business Profile reviews (data in src/data/google-reviews.ts, kept verbatim).
  * Rating summary on the left, reviews as a staggered two-column wall on the right.
  */
-export function GoogleReviewsSection() {
+export function GoogleReviewsSection({ content }: { content: { heading: string; buttonLabel: string } }) {
   const { rating, totalReviews, googleProfileUrl } = googleBusinessProfile;
 
   return (
@@ -69,7 +69,7 @@ export function GoogleReviewsSection() {
             id="reviews-heading"
             className="max-w-[12ch] text-[clamp(2.25rem,5vw,3.75rem)] font-semibold leading-[0.98] tracking-[-0.045em] text-foreground"
           >
-            What customers say.
+            {content.heading}
           </h2>
 
           <div className="mt-8 flex items-end gap-5">
@@ -91,7 +91,7 @@ export function GoogleReviewsSection() {
             rel="noopener noreferrer"
             className="group mt-9 inline-flex h-12 items-center gap-3 rounded-full bg-surface pl-5 pr-2 text-[15px] font-medium text-foreground shadow-soft ring-1 ring-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] active:scale-[0.98]"
           >
-            Read all reviews on Google
+            {content.buttonLabel}
             <span className="grid size-8 place-items-center rounded-full bg-foreground/[0.06] transition-transform duration-500 ease-[var(--ease-out-expo)] group-hover:-translate-y-px group-hover:translate-x-0.5">
               <ArrowUpRight className="size-4" strokeWidth={1.75} aria-hidden />
             </span>

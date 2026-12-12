@@ -1,4 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { getSiteContentFn } from "@/lib/site-content-store";
+import { defaultSiteContent } from "@/lib/site-content";
 import {
   Outlet,
   Link,
@@ -138,16 +140,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   }),
 
   loader: async () => {
+    const siteContent = await getSiteContentFn().catch(() => defaultSiteContent);
     try {
       const liveCats = await fetchAllCategoriesFn();
       if (liveCats && liveCats.length > 0) {
         registerLiveCategories(liveCats);
-        return { liveCategories: liveCats };
+        return { liveCategories: liveCats, siteContent };
       }
     } catch (err) {
       console.warn("Root loader failed to fetch categories:", err);
     }
-    return { liveCategories: categories };
+    return { liveCategories: categories, siteContent };
   },
 
   shellComponent: RootShell,

@@ -1,48 +1,36 @@
-﻿import { useState } from "react";
+import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpRight, Check } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ArrowChip, ctaAccent, ctaSecondary } from "@/components/Cta";
+import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/contact")({
-  head: () => ({
-    meta: [
-      { title: "Contact Us | LASERTRONICS PVT LTD Colombo" },
-      {
-        name: "description",
-        content:
-          "Visit LASERTRONICS PVT LTD at 91 1st Cross St, Colombo 00110 or call +94 77 788 2156 for electronics, IoT and repair supplies.",
-      },
-      { property: "og:title", content: "Contact LASERTRONICS PVT LTD" },
-      {
-        property: "og:description",
-        content: "Call, email or visit our Colombo store for electronics and repair supplies.",
-      },
-    ],
-  }),
+  head: ({ matches }) => {
+    const seo = siteContentFromMatches(matches as never).contact.seo;
+    return {
+      meta: [
+        { title: seo.title },
+        { name: "description", content: seo.description },
+        { property: "og:title", content: seo.title },
+        { property: "og:description", content: seo.description },
+      ],
+    };
+  },
   component: ContactPage,
 });
-
-const STORE_EMAIL = "lasertronicss@gmail.com";
-const MAP_URL = "https://www.google.com/maps/search/?api=1&query=91+1st+Cross+St%2C+Colombo+00110%2C+Sri+Lanka";
-
-const details = [
-  { label: "Call", value: "+94 77 788 2156", href: "tel:+94777882156", mono: true },
-  { label: "Email", value: STORE_EMAIL, href: `mailto:${STORE_EMAIL}` },
-  { label: "Store", value: "91 1st Cross St, Colombo 00110, Sri Lanka", href: MAP_URL, external: true },
-  { label: "Hours", value: "Monday to Saturday, 9 AM to 7 PM" },
-];
-
-const fields = [
-  { name: "name", label: "Name", type: "text", autoComplete: "name" },
-  { name: "email", label: "Email", type: "email", autoComplete: "email" },
-  { name: "phone", label: "Phone", type: "tel", autoComplete: "tel" },
-] as const;
 
 const inputClass =
   "mt-2 h-12 w-full rounded-2xl bg-surface px-4 text-[15px] text-foreground outline-none ring-1 ring-foreground/10 transition-shadow focus:ring-2 focus:ring-ring/40";
 
 function ContactPage() {
+  const { contact } = useSiteContent();
+  const STORE_EMAIL = contact.email;
+  const details = contact.details.map((d) => ({
+    ...d,
+    mono: d.label.toLowerCase() === "call",
+    external: /^https?:\/\//i.test(d.href),
+  }));
   const [sent, setSent] = useState(false);
 
   const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
@@ -66,13 +54,13 @@ function ContactPage() {
       <section className="px-4 pt-10 sm:px-6 sm:pt-14">
         <div className="mx-auto max-w-[105rem]">
           <h1 className="animate-rise text-[clamp(2.75rem,7vw,6rem)] font-semibold leading-[0.95] tracking-[-0.05em] text-foreground">
-            Talk to us.
+            {contact.heading}
           </h1>
           <p
             className="animate-rise mt-8 max-w-[44ch] text-lg leading-relaxed text-muted-foreground sm:text-xl"
             style={{ animationDelay: "120ms" }}
           >
-            Bulk quotes, project sourcing or a question about a part. We reply within one working day.
+            {contact.intro}
           </p>
         </div>
       </section>
@@ -115,7 +103,7 @@ function ContactPage() {
           >
             <div className="h-full rounded-[calc(2rem-0.375rem)] bg-surface p-8 sm:p-12">
               <h2 id="message-heading" className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
-                Send a message
+                {contact.formHeading}
               </h2>
 
               {sent ? (
@@ -123,23 +111,26 @@ function ContactPage() {
                   <span className="grid size-14 place-items-center rounded-full bg-success/10 text-success">
                     <Check className="size-6" strokeWidth={2} aria-hidden />
                   </span>
-                  <p className="mt-6 text-xl font-semibold tracking-tight text-foreground">Your email app should now be open.</p>
+                  <p className="mt-6 text-xl font-semibold tracking-tight text-foreground">{contact.successTitle}</p>
                   <p className="mt-3 max-w-[48ch] text-[15px] leading-relaxed text-muted-foreground">
-                    Your message is filled in and addressed to {STORE_EMAIL}. Press send there to reach us. If nothing opened,
-                    email us directly or call +94 77 788 2156.
+                    {contact.successText.replace("{email}", STORE_EMAIL)}
                   </p>
                   <button type="button" onClick={() => setSent(false)} className={`${ctaSecondary} mt-8`}>
-                    Write another message
+                    {contact.writeAnotherLabel}
                   </button>
                 </div>
               ) : (
                 <form onSubmit={handleSubmit} className="mt-10 space-y-6">
                   <div className="grid gap-6 sm:grid-cols-2">
-                    {fields.map((f) => (
+                    {[
+                      { name: "name", label: contact.nameLabel, type: "text", autoComplete: "name" },
+                      { name: "email", label: contact.emailLabel, type: "email", autoComplete: "email" },
+                      { name: "phone", label: contact.phoneLabel, type: "tel", autoComplete: "tel" },
+                    ].map((f) => (
                       <div key={f.name} className={f.name === "name" ? "sm:col-span-2" : undefined}>
                         <label htmlFor={`contact-${f.name}`} className="text-[13px] font-medium text-foreground">
                           {f.label}
-                          {f.name === "phone" && <span className="font-normal text-muted-foreground"> (optional)</span>}
+                          {f.name === "phone" && <span className="font-normal text-muted-foreground"> {contact.optionalLabel}</span>}
                         </label>
                         <input
                           id={`contact-${f.name}`}
@@ -154,13 +145,13 @@ function ContactPage() {
                   </div>
                   <div>
                     <label htmlFor="contact-message" className="text-[13px] font-medium text-foreground">
-                      What do you need?
+                      {contact.messageLabel}
                     </label>
                     <textarea id="contact-message" name="message" required rows={5} className={`${inputClass} h-auto py-3.5`} />
-                    <p className="mt-2 text-[13px] text-muted-foreground">Part numbers and quantities help us quote faster.</p>
+                    <p className="mt-2 text-[13px] text-muted-foreground">{contact.messageHint}</p>
                   </div>
                   <button type="submit" className={`${ctaAccent} w-full justify-between sm:w-auto`}>
-                    Send message
+                    {contact.submitLabel}
                     <ArrowChip />
                   </button>
                 </form>

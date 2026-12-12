@@ -1,46 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { ArrowUpRight } from "lucide-react";
-import earbudsImage from "@/assets/hero/mobile-earbuds.jpg";
-import breadboardImage from "@/assets/hero/iot-breadboard.jpg";
-import benchImage from "@/assets/hero/repair-bench.jpg";
-import multimeterImage from "@/assets/hero/electronics-multimeter.jpg";
-
-// Photos: Pexels (free licence). Cropped to 4:3 in src/assets/hero.
-const slides = [
-  {
-    image: breadboardImage,
-    alt: "Microcontroller, radio module and temperature sensor wired on a breadboard",
-    label: "IoT and microcontrollers",
-    slug: "iot-and-microcontrollers",
-    position: "object-center",
-  },
-  {
-    image: earbudsImage,
-    alt: "Smartphone and wireless earbuds with charging case on a black surface",
-    label: "Mobile accessories",
-    slug: "mobile-accessories",
-    position: "object-center",
-  },
-  {
-    image: benchImage,
-    alt: "Electronics bench seen from above with a soldering station, pliers, wires and components",
-    label: "Repair kits and bench tools",
-    slug: "repair-kits",
-    position: "object-center",
-  },
-  {
-    image: multimeterImage,
-    alt: "Technician testing a blue circuit board with a multimeter",
-    label: "Electronic components",
-    slug: "electronics",
-    position: "object-center",
-  },
-];
+import type { HomeContent } from "@/lib/site-content";
 
 const INTERVAL_MS = 5500;
 
-export function HeroSlideshow() {
+export function HeroSlideshow({ slides }: { slides: HomeContent["hero"]["slides"] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -49,7 +14,7 @@ export function HeroSlideshow() {
     setReduceMotion(window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   }, []);
 
-  const next = useCallback(() => setIndex((i) => (i + 1) % slides.length), []);
+  const next = useCallback(() => setIndex((i) => (i + 1) % Math.max(1, slides.length)), [slides.length]);
 
   useEffect(() => {
     if (paused || reduceMotion) return;
@@ -57,7 +22,8 @@ export function HeroSlideshow() {
     return () => window.clearTimeout(t);
   }, [index, paused, reduceMotion, next]);
 
-  const active = slides[index]!;
+  const active = slides[index] ?? slides[0];
+  if (!active) return null;
 
   return (
     <div
@@ -69,12 +35,12 @@ export function HeroSlideshow() {
     >
       {slides.map((s, i) => (
         <img
-          key={s.slug}
+          key={`${s.slug}-${i}`}
           src={s.image}
           alt={i === index ? s.alt : ""}
           aria-hidden={i !== index}
           fetchPriority={i === 0 ? "high" : "low"}
-          className={`absolute inset-0 -z-10 size-full object-cover ${s.position} transition-[opacity,transform] duration-[1400ms] ease-[var(--ease-out-expo)] ${
+          className={`absolute inset-0 -z-10 size-full object-cover object-center transition-[opacity,transform] duration-[1400ms] ease-[var(--ease-out-expo)] ${
             i === index ? "scale-100 opacity-100" : "scale-[1.08] opacity-0"
           }`}
           style={
@@ -104,7 +70,7 @@ export function HeroSlideshow() {
         <div className="flex shrink-0 gap-1.5 rounded-full bg-black/35 px-3 py-2.5 ring-1 ring-white/15 backdrop-blur-md" role="tablist" aria-label="Choose slide">
           {slides.map((s, i) => (
             <button
-              key={s.slug}
+              key={`${s.slug}-${i}`}
               type="button"
               role="tab"
               aria-selected={i === index}
