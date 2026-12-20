@@ -4,7 +4,6 @@ import { ArrowChip, ctaAccent, ctaSecondary } from "@/components/Cta";
 import type { HomeContent } from "@/lib/site-content";
 
 export function Hero({ content, itemCount: _itemCount }: { content: HomeContent["hero"]; itemCount?: number }) {
-  const facts = content.facts;
   return (
     <section className="px-4 pt-8 sm:px-6 sm:pt-12">
       <div className="mx-auto grid max-w-[105rem] items-center gap-10 lg:grid-cols-[1fr_1.1fr] lg:gap-14 xl:gap-20">
@@ -36,17 +35,6 @@ export function Hero({ content, itemCount: _itemCount }: { content: HomeContent[
             </ContentLink>
           </div>
 
-          <dl
-            className="animate-rise mt-12 grid max-w-md grid-cols-2 gap-6 border-t border-foreground/10 pt-6"
-            style={{ animationDelay: "600ms" }}
-          >
-            {facts.map((f) => (
-              <div key={f.label}>
-                <dt className="text-[14px] font-medium text-foreground">{f.label}</dt>
-                <dd className="mt-1 text-[14px] text-muted-foreground">{f.detail}</dd>
-              </div>
-            ))}
-          </dl>
         </div>
 
         {/* Department slideshow */}

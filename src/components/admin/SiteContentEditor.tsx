@@ -301,16 +301,6 @@ export function SiteContentEditor({
           </ItemBox>
         </div>
 
-        <ListHeader title="Facts under the buttons" onAdd={() => update((d) => void d.home.hero.facts.push({ label: "New fact", detail: "Details" }))} canAdd={c.home.hero.facts.length < 4} />
-        <div className="grid gap-3 sm:grid-cols-2">
-          {c.home.hero.facts.map((f, i) => (
-            <ItemBox key={i} title={`Fact ${i + 1}`} onRemove={() => update((d) => void d.home.hero.facts.splice(i, 1))}>
-              <Text label="Title" value={f.label} onChange={(v) => update((d) => void (d.home.hero.facts[i]!.label = v))} />
-              <Text label="Detail" value={f.detail} onChange={(v) => update((d) => void (d.home.hero.facts[i]!.detail = v))} />
-            </ItemBox>
-          ))}
-        </div>
-
         <ListHeader
           title="Hero slideshow"
           onAdd={() => update((d) => void d.home.hero.slides.push({ image: "", alt: "", label: "New slide", slug: categories[0]?.slug ?? "" }))}

@@ -300,10 +300,7 @@ const defaultHome: HomeContent = {
     subtitle: "Components, boards and repair tools, priced in rupees and delivered across Sri Lanka.",
     primaryCta: { label: "Shop all products", href: "/shop" },
     secondaryCta: { label: "Explore categories", href: "#categories" },
-    facts: [
-      { label: "Island-wide delivery", detail: "Free over LKR 15,000" },
-      { label: "Colombo 11 store", detail: "Mon to Sat, 9 AM to 7 PM" },
-    ],
+    facts: [],
     slides: [
       {
         image: heroBreadboardImage,
