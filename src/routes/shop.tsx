@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { productMatchesQuery } from "@/lib/product-search";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowUpDown, Search, Wallet, X } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
@@ -133,11 +134,7 @@ function ShopPage() {
     return allProducts.filter((p) => {
       if (activeCategory !== "all" && p.category !== activeCategory) return false;
       if (!q) return true;
-      return (
-        p.name.toLowerCase().includes(q) ||
-        p.slug.toLowerCase().includes(q) ||
-        p.specs.some((s) => s.value.toLowerCase().includes(q))
-      );
+      return productMatchesQuery(p, q);
     });
   }, [allProducts, query, activeCategory]);
 

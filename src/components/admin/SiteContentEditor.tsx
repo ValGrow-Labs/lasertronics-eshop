@@ -285,10 +285,7 @@ export function SiteContentEditor({
           </Section>
       {/* HERO */}
       <Section title="1. Hero (top of the page)">
-        <div className="grid gap-3 sm:grid-cols-2">
-          <Text label="Title - first word(s)" value={c.home.hero.titleLine1} onChange={(v) => update((d) => void (d.home.hero.titleLine1 = v))} />
-          <Text label="Title - highlighted word(s) (blue)" value={c.home.hero.titleAccent} onChange={(v) => update((d) => void (d.home.hero.titleAccent = v))} />
-        </div>
+        <Text label="Title - first line" value={c.home.hero.titleLine1} onChange={(v) => update((d) => void (d.home.hero.titleLine1 = v))} />
         <Text label="Subtitle" multiline value={c.home.hero.subtitle} onChange={(v) => update((d) => void (d.home.hero.subtitle = v))} />
         <div className="grid gap-3 sm:grid-cols-2">
           <ItemBox title="Primary button">
@@ -302,24 +299,25 @@ export function SiteContentEditor({
         </div>
 
         <ListHeader
-          title="Hero slideshow"
-          onAdd={() => update((d) => void d.home.hero.slides.push({ image: "", alt: "", label: "New slide", slug: categories[0]?.slug ?? "" }))}
-          canAdd={c.home.hero.slides.length < 8}
+          title="Product lines (they take turns in the headline and the product panel)"
+          onAdd={() => update((d) => void d.home.hero.lines.push({ phrase: "New line.", search: "" }))}
+          canAdd={c.home.hero.lines.length < 8}
         />
         <div className="grid gap-3 md:grid-cols-2">
-          {c.home.hero.slides.map((s, i) => (
-            <ItemBox key={i} title={`Slide ${i + 1}`} onRemove={c.home.hero.slides.length > 1 ? () => update((d) => void d.home.hero.slides.splice(i, 1)) : undefined}>
-              <ImageField label="Image" value={s.image} onChange={(v) => update((d) => void (d.home.hero.slides[i]!.image = v))} />
-              <Text label="Caption" value={s.label} onChange={(v) => update((d) => void (d.home.hero.slides[i]!.label = v))} />
-              <Text label="Image description (for accessibility)" value={s.alt} onChange={(v) => update((d) => void (d.home.hero.slides[i]!.alt = v))} />
-              <Field label="Links to category">
-                <select className={inputCls} value={s.slug} onChange={(e) => update((d) => void (d.home.hero.slides[i]!.slug = e.target.value))}>
-                  {slugOptions}
-                </select>
-              </Field>
+          {c.home.hero.lines.map((l, i) => (
+            <ItemBox key={i} title={`Line ${i + 1}`} onRemove={c.home.hero.lines.length > 1 ? () => update((d) => void d.home.hero.lines.splice(i, 1)) : undefined}>
+              <Text label="Headline phrase (blue)" value={l.phrase} onChange={(v) => update((d) => void (d.home.hero.lines[i]!.phrase = v))} />
+              <Text label="Products to show: search words, separated by commas" value={l.search} placeholder="led strip, backlight" onChange={(v) => update((d) => void (d.home.hero.lines[i]!.search = v))} />
             </ItemBox>
           ))}
         </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Text label="Stock count ({count})" value={c.home.hero.showcase.countLabel} onChange={(v) => update((d) => void (d.home.hero.showcase.countLabel = v))} />
+          <Text label="See-all link ({line})" value={c.home.hero.showcase.seeAllLabel} onChange={(v) => update((d) => void (d.home.hero.showcase.seeAllLabel = v))} />
+          <Text label="WhatsApp button" value={c.home.hero.showcase.whatsappLabel} onChange={(v) => update((d) => void (d.home.hero.showcase.whatsappLabel = v))} />
+          <Text label="WhatsApp message ({line})" value={c.home.hero.showcase.whatsappMessage} onChange={(v) => update((d) => void (d.home.hero.showcase.whatsappMessage = v))} />
+        </div>
+        <Text label="Shown when a line has fewer than 4 items in stock ({line})" multiline value={c.home.hero.showcase.emptyText} onChange={(v) => update((d) => void (d.home.hero.showcase.emptyText = v))} />
       </Section>
 
       {/* CATEGORIES */}

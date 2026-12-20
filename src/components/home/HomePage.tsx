@@ -77,7 +77,7 @@ export function HomePage({ products, content }: { products: Product[]; content: 
 
   return (
     <>
-      <Hero content={content.hero} itemCount={products.length} />
+      <Hero content={content.hero} products={products} />
 
       {/* Category bento */}
       {content.categories.visible && (

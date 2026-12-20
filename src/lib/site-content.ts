@@ -11,10 +11,6 @@ import wifiSensorImage from "@/assets/p/wifi-sensor.jpg";
 import nodemcuImage from "@/assets/p/nodemcu.jpg";
 import breadboardImage from "@/assets/p/breadboard.jpg";
 import toolkitImage from "@/assets/p/repair-toolkit.jpg";
-import earbudsImage from "@/assets/hero/mobile-earbuds.jpg";
-import heroBreadboardImage from "@/assets/hero/iot-breadboard.jpg";
-import benchImage from "@/assets/hero/repair-bench.jpg";
-import multimeterImage from "@/assets/hero/electronics-multimeter.jpg";
 import deliveryImage from "@/assets/promo/delivery-charging.jpg";
 import workshopImage from "@/assets/promo/bulk-workshop.jpg";
 
@@ -28,12 +24,27 @@ export type HomeContent = {
   seo: { title: string; description: string };
   hero: {
     titleLine1: string;
-    titleAccent: string;
+    /**
+     * Product lines that take turns in the headline (phrase, blue) and in the panel beside it.
+     * search: shop search terms, comma-separated; the panel lists matching in-stock products.
+     */
+    lines: { phrase: string; search: string }[];
+    showcase: {
+      pickerLabel: string;
+      /** {count} */
+      countLabel: string;
+      /** {line} */
+      seeAllLabel: string;
+      /** {line}: shown under the list when a line has fewer than 4 matching items in stock. */
+      emptyText: string;
+      whatsappLabel: string;
+      /** {line} */
+      whatsappMessage: string;
+    };
     subtitle: string;
     primaryCta: HomeLink;
     secondaryCta: HomeLink;
     facts: { label: string; detail: string }[];
-    slides: { image: string; alt: string; label: string; slug: string }[];
   };
   categories: {
     visible: boolean;
@@ -287,38 +298,27 @@ const defaultHome: HomeContent = {
       "Shop mobile accessories, electronic components, TV accessories, IoT boards and repair kits in Sri Lanka. Genuine stock, LKR pricing, island-wide delivery.",
   },
   hero: {
-    titleLine1: "Build",
-    titleAccent: "anything.",
-    subtitle: "Components, boards and repair tools, priced in rupees and delivered across Sri Lanka.",
+    titleLine1: "Your source for",
+    lines: [
+      { phrase: "TV backlights.", search: "led strip, backlight" },
+      { phrase: "TV boards.", search: "t-con, main pcb, main board, power supply" },
+      { phrase: "TV displays.", search: "tv panel, open cell, display panel" },
+      { phrase: "IoT and robotics.", search: "arduino, esp32, esp8266, nodemcu, sensor, robot, servo, relay module" },
+      { phrase: "Electronic spares.", search: "capacitor, transistor, diode, regulator, mosfet, fuse" },
+    ],
+    showcase: {
+      pickerLabel: "Product lines",
+      countLabel: "{count} in stock",
+      seeAllLabel: "See all {line}",
+      emptyText: "Looking for something specific in {line}? Send us the model number and we will check stock.",
+      whatsappLabel: "Ask on WhatsApp",
+      whatsappMessage: "Hi Lasertronics, I am looking for {line}.",
+    },
+    subtitle:
+      "LED backlights, mainboards and display panels for TV repair, IoT and robotics kits, and electronic spares of every kind. Priced in rupees, delivered across Sri Lanka.",
     primaryCta: { label: "Shop all products", href: "/shop" },
     secondaryCta: { label: "Explore categories", href: "#categories" },
     facts: [],
-    slides: [
-      {
-        image: heroBreadboardImage,
-        alt: "Microcontroller, radio module and temperature sensor wired on a breadboard",
-        label: "IoT and microcontrollers",
-        slug: "iot-and-microcontrollers",
-      },
-      {
-        image: earbudsImage,
-        alt: "Smartphone and wireless earbuds with charging case on a black surface",
-        label: "Mobile accessories",
-        slug: "mobile-accessories",
-      },
-      {
-        image: benchImage,
-        alt: "Electronics bench seen from above with a soldering station, pliers, wires and components",
-        label: "Repair kits and bench tools",
-        slug: "repair-kits",
-      },
-      {
-        image: multimeterImage,
-        alt: "Technician testing a blue circuit board with a multimeter",
-        label: "Electronic components",
-        slug: "electronics",
-      },
-    ],
   },
   categories: {
     visible: true,
@@ -695,7 +695,7 @@ const MAX_ITEMS = 12;
 /** Arrays whose length is fixed by the page layout. */
 const FIXED_ARRAYS = new Set(["home.categories.tiles", "home.promos.items", "contact.details"]);
 /** Arrays that must never be empty. */
-const NON_EMPTY_ARRAYS = new Set(["home.hero.slides", "home.services.items", "site.header.navItems"]);
+const NON_EMPTY_ARRAYS = new Set(["home.hero.lines", "home.services.items", "site.header.navItems"]);
 
 const MEDIA_KEY = /(image|video|poster)$/i;
 const LINK_KEY = /(href|url)$/i;
