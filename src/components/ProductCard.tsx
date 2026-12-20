@@ -18,7 +18,6 @@ export function ProductCard({ product, showCategory = true }: { product: Product
 
   const category = getCategory(product.category);
   const sku = productSku(product.specs);
-  const lowStock = product.stock > 0 && product.stock <= 10;
 
   const discountPercent =
     product.oldPrice && product.oldPrice > product.price
@@ -95,8 +94,6 @@ export function ProductCard({ product, showCategory = true }: { product: Product
                   <span className="text-muted-foreground line-through">{formatLKR(product.oldPrice!)}</span>
                   <span className="ml-1.5 font-medium text-destructive">-{discountPercent}%</span>
                 </>
-              ) : lowStock ? (
-                <span className="font-medium text-warning">{fmt(card.lowStock, { stock: product.stock })}</span>
               ) : null}
             </p>
           </div>

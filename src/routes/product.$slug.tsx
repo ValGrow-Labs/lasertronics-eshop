@@ -1,12 +1,12 @@
 import { useRef, useState } from "react";
 import { createFileRoute, Link, notFound, useNavigate } from "@tanstack/react-router";
-import { Check, ChevronRight, Minus, Package, Phone, Plus, Store, Truck } from "lucide-react";
+import { Check, ChevronRight, Minus, Package, Phone, Plus, Store } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ProductCard } from "@/components/ProductCard";
 import { ctaSecondary } from "@/components/Cta";
 import { formatLKR, getCategory, getProduct, registerLiveProducts, relatedProducts } from "@/data/products";
 import { fetchProductBySlugOrSkuFn } from "@/lib/server-products";
-import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
 import { displayCategoryName, productSku } from "@/lib/format";
 import { flyToCart } from "@/lib/fly-to-cart";
 import { announceAdded } from "@/lib/cart-added";
@@ -74,7 +74,6 @@ function ProductPage() {
   const { store } = useSiteContent();
   const t = store.product;
   const common = store.common;
-  const thresholdText = `LKR ${FREE_SHIPPING_THRESHOLD.toLocaleString("en-LK")}`;
   const [qty, setQty] = useState(1);
   const [imgError, setImgError] = useState(false);
   const [addedNotice, setAddedNotice] = useState(false);
@@ -187,13 +186,7 @@ function ProductPage() {
 
               <p className="mt-3 text-[15px]">
                 {stock > 0 ? (
-                  stock <= 10 ? (
-                    <span className="font-medium text-warning">
-                      {fmt(t.lowStock, { stock })}
-                    </span>
-                  ) : (
-                    <span className="text-success">{t.inStock}</span>
-                  )
+                  <span className="text-success">{t.inStock}</span>
                 ) : (
                   <span className="text-muted-foreground">{t.outOfStock}</span>
                 )}
@@ -297,17 +290,6 @@ function ProductPage() {
             <div className={`reveal ${specs.length > 0 ? "" : "lg:col-span-2"} ${panelClass}`} style={{ ["--reveal-delay" as string]: "90ms" }}>
               <h2 className="text-2xl font-semibold tracking-tight text-foreground">{t.deliveryTitle}</h2>
               <ul className="mt-8 space-y-7">
-                <li className="flex gap-4">
-                  <span className={deliveryIcon}>
-                    <Truck className="size-5" strokeWidth={1.5} aria-hidden />
-                  </span>
-                  <span className="pt-0.5">
-                    <span className="block text-[15px] font-medium text-foreground">{t.deliveryHeading}</span>
-                    <span className="mt-1 block text-[15px] leading-relaxed text-muted-foreground">
-                      {fmt(t.deliveryText, { threshold: thresholdText })}
-                    </span>
-                  </span>
-                </li>
                 <li className="flex gap-4">
                   <span className={deliveryIcon}>
                     <Store className="size-5" strokeWidth={1.5} aria-hidden />

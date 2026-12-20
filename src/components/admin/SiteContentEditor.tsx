@@ -695,7 +695,6 @@ const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] =
       ["product.seo.fallbackTitle", "Browser tab title if the product is missing"],
       ["product.seo.fallbackDescription", "Google description if the product has none", true],
       ["product.skuLabel", "SKU line ({sku})"],
-      ["product.lowStock", "Low-stock line ({stock})"],
       ["product.inStock", "In stock"],
       ["product.outOfStock", "Out of stock"],
       ["product.quantityLabel", "Quantity label"],
@@ -706,8 +705,6 @@ const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] =
       ["product.overviewTitle", "Heading: Overview"],
       ["product.specsTitle", "Heading: Specifications"],
       ["product.deliveryTitle", "Heading: Delivery and pickup"],
-      ["product.deliveryHeading", "Delivery title"],
-      ["product.deliveryText", "Delivery text ({threshold} = free-delivery amount)"],
       ["product.pickupHeading", "Pickup title"],
       ["product.pickupText", "Pickup text", true],
       ["product.questionsTitle", "Questions / bulk orders title"],
@@ -721,7 +718,6 @@ const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] =
   {
     title: "Product cards (small cards in lists)",
     fields: [
-      ["productCard.lowStock", "Low-stock line ({stock})"],
       ["productCard.addedAria", "Added message for screen readers ({name})"],
       ["productCard.addAria", "Add button label for screen readers ({name})"],
     ],
