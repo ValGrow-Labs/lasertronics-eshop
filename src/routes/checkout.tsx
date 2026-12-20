@@ -5,7 +5,7 @@ import { toast } from "sonner";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
-import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
 import { usePWA } from "@/hooks/usePWA";
 import { createOrderFn } from "@/lib/catalog-store";
 import { fmt } from "@/lib/site-content";
@@ -75,7 +75,6 @@ function CheckoutPage() {
   const { store } = useSiteContent();
   const c = store.checkout;
   const common = store.common;
-  const thresholdText = `LKR ${FREE_SHIPPING_THRESHOLD.toLocaleString("en-LK")}`;
   const fieldDefs = fields.map((f) => ({ ...f, ...c.fields[f.id as keyof typeof c.fields] }));
   const paymentList = paymentOptions.map((o) => ({ ...o, ...c.payment[o.id] }));
   const { items, subtotal, shipping, total, clear } = useCart();
@@ -256,7 +255,7 @@ function CheckoutPage() {
             {c.heading}
           </h1>
           <p className="mt-6 max-w-[44ch] text-lg leading-relaxed text-muted-foreground">
-            {fmt(c.intro, { threshold: thresholdText })}
+            {c.intro}
           </p>
         </div>
 

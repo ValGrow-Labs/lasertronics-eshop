@@ -3,7 +3,7 @@ import { Minus, Package, Plus, ShoppingBag } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
 import { ArrowChip, ctaPrimary } from "@/components/Cta";
 import { formatLKR } from "@/data/products";
-import { useCart, FREE_SHIPPING_THRESHOLD } from "@/lib/cart";
+import { useCart } from "@/lib/cart";
 import { productSku } from "@/lib/format";
 import { fmt } from "@/lib/site-content";
 import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
@@ -183,22 +183,6 @@ function CartPage() {
                 <dd className="text-2xl font-semibold tabular tracking-tight text-foreground">{formatLKR(total)}</dd>
               </div>
             </dl>
-            {subtotal < FREE_SHIPPING_THRESHOLD && (
-              <p className="mt-6 rounded-2xl bg-foreground/[0.03] px-5 py-4 text-[13px] leading-relaxed text-muted-foreground">
-                {(() => {
-                  const parts = t.addMoreForFree.split("{amount}");
-                  return parts.length === 2 ? (
-                    <>
-                      {parts[0]}
-                      <span className="font-medium tabular text-foreground">{formatLKR(FREE_SHIPPING_THRESHOLD - subtotal)}</span>
-                      {parts[1]}
-                    </>
-                  ) : (
-                    t.addMoreForFree
-                  );
-                })()}
-              </p>
-            )}
             <Link to="/checkout" className={`${checkoutButton} mt-8`}>
               {t.checkoutButton}
             </Link>

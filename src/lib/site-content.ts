@@ -134,8 +134,6 @@ export type StoreContent = {
     specsTitle: string;
     deliveryTitle: string;
     deliveryHeading: string;
-    /** {threshold} is the free-delivery amount, taken from the real shipping rule. */
-    deliveryText: string;
     pickupHeading: string;
     pickupText: string;
     questionsTitle: string;
@@ -158,7 +156,6 @@ export type StoreContent = {
     summary: string;
     checkoutButton: string;
     /** {amount} */
-    addMoreForFree: string;
     /** {price} */
     each: string;
     remove: string;
@@ -166,7 +163,6 @@ export type StoreContent = {
   checkout: {
     seo: { title: string; description: string };
     heading: string;
-    /** {threshold} */
     intro: string;
     deliveryDetails: string;
     paymentMethod: string;
@@ -271,19 +267,15 @@ export type SiteContent = {
     intro: string;
     /** Fixed 4 cards (Call, Email, Store, Hours). An empty link makes the card non-clickable. */
     details: { label: string; value: string; href: string }[];
-    email: string;
-    formHeading: string;
-    nameLabel: string;
-    emailLabel: string;
-    phoneLabel: string;
-    optionalLabel: string;
-    messageLabel: string;
-    messageHint: string;
-    submitLabel: string;
-    successTitle: string;
-    /** {email} is replaced with the contact email address. */
-    successText: string;
-    writeAnotherLabel: string;
+    whatsapp: {
+      heading: string;
+      text: string;
+      /** Country code and number, digits only, e.g. 94777882156. */
+      number: string;
+      /** Message filled in when the chat opens. */
+      message: string;
+      buttonLabel: string;
+    };
   };
   store: StoreContent;
 };
@@ -352,8 +344,8 @@ const defaultHome: HomeContent = {
       {
         image: deliveryImage,
         alt: "Smartphone charging from a power bank on a wooden desk",
-        title: "Free island-wide delivery.",
-        copy: "On every order over LKR 15,000. Pay cash on delivery if you prefer.",
+        title: "Delivery across Sri Lanka.",
+        copy: "Order online and pay cash on delivery if you prefer.",
         ctaLabel: "Start shopping",
         ctaHref: "/shop",
       },
@@ -493,7 +485,6 @@ const defaultStore: StoreContent = {
     specsTitle: "Specifications",
     deliveryTitle: "Delivery and pickup",
     deliveryHeading: "Island-wide delivery",
-    deliveryText: "Free on orders over {threshold}.",
     pickupHeading: "Pickup in Colombo 11",
     pickupText: "91 1st Cross St. Monday to Saturday, 9 AM to 7 PM.",
     questionsTitle: "Questions or bulk orders",
@@ -515,7 +506,6 @@ const defaultStore: StoreContent = {
     subtitleMany: "{count} items. Delivered anywhere in Sri Lanka.",
     summary: "Summary",
     checkoutButton: "Checkout",
-    addMoreForFree: "Add {amount} more for free delivery.",
     each: "{price} each",
     remove: "Remove",
   },
@@ -525,7 +515,7 @@ const defaultStore: StoreContent = {
       description: "Complete your Lasertronics order with island-wide delivery across Sri Lanka.",
     },
     heading: "Checkout.",
-    intro: "Delivery anywhere in Sri Lanka, free on orders over {threshold}.",
+    intro: "Delivery anywhere in Sri Lanka.",
     deliveryDetails: "Delivery details",
     paymentMethod: "Payment method",
     yourOrder: "Your order",
@@ -685,19 +675,13 @@ export const defaultSiteContent: SiteContent = {
       { label: "Store", value: "91 1st Cross St, Colombo 00110, Sri Lanka", href: defaultMapUrl },
       { label: "Hours", value: "Monday to Saturday, 9 AM to 7 PM", href: "" },
     ],
-    email: "lasertronicss@gmail.com",
-    formHeading: "Send a message",
-    nameLabel: "Name",
-    emailLabel: "Email",
-    phoneLabel: "Phone",
-    optionalLabel: "(optional)",
-    messageLabel: "What do you need?",
-    messageHint: "Part numbers and quantities help us quote faster.",
-    submitLabel: "Send message",
-    successTitle: "Your email app should now be open.",
-    successText:
-      "Your message is filled in and addressed to {email}. Press send there to reach us. If nothing opened, email us directly or call us.",
-    writeAnotherLabel: "Write another message",
+    whatsapp: {
+      heading: "Chat with us on WhatsApp",
+      text: "Ask about a part, check a price or send your parts list. Part numbers and quantities help us quote faster.",
+      number: "94777882156",
+      message: "Hi Lasertronics, I have a question.",
+      buttonLabel: "Chat on WhatsApp",
+    },
   },
   store: defaultStore,
 };

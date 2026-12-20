@@ -1,8 +1,7 @@
-import { useState } from "react";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowUpRight, Check } from "lucide-react";
+import { ArrowUpRight, MessageCircle } from "lucide-react";
 import { SiteLayout } from "@/components/layout/SiteLayout";
-import { ArrowChip, ctaAccent, ctaSecondary } from "@/components/Cta";
+import { ArrowChip } from "@/components/Cta";
 import { useSiteContent, siteContentFromMatches } from "@/lib/site-content-context";
 
 export const Route = createFileRoute("/contact")({
@@ -20,34 +19,16 @@ export const Route = createFileRoute("/contact")({
   component: ContactPage,
 });
 
-const inputClass =
-  "mt-2 h-12 w-full rounded-2xl bg-surface px-4 text-[15px] text-foreground outline-none ring-1 ring-foreground/10 transition-shadow focus:ring-2 focus:ring-ring/40";
-
 function ContactPage() {
   const { contact } = useSiteContent();
-  const STORE_EMAIL = contact.email;
   const details = contact.details.map((d) => ({
     ...d,
     mono: d.label.toLowerCase() === "call",
     external: /^https?:\/\//i.test(d.href),
   }));
-  const [sent, setSent] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    const data = new FormData(e.currentTarget);
-    const name = String(data.get("name") ?? "");
-    const body = [
-      String(data.get("message") ?? ""),
-      "",
-      `Name: ${name}`,
-      `Email: ${data.get("email") ?? ""}`,
-      `Phone: ${data.get("phone") ?? ""}`,
-    ].join("\n");
-    const subject = `Website enquiry from ${name}`;
-    window.location.href = `mailto:${STORE_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
-    setSent(true);
-  };
+  const wa = contact.whatsapp;
+  const waNumber = wa.number.replace(/\D/g, "");
+  const waHref = `https://wa.me/${waNumber}${wa.message ? `?text=${encodeURIComponent(wa.message)}` : ""}`;
 
   return (
     <SiteLayout>
@@ -97,65 +78,29 @@ function ContactPage() {
           </div>
 
           <section
-            aria-labelledby="message-heading"
+            aria-labelledby="whatsapp-heading"
             className="animate-rise rounded-[2rem] bg-foreground/[0.03] p-1.5 ring-1 ring-foreground/[0.05]"
             style={{ animationDelay: "280ms" }}
           >
-            <div className="h-full rounded-[calc(2rem-0.375rem)] bg-surface p-8 sm:p-12">
-              <h2 id="message-heading" className="text-3xl font-semibold tracking-[-0.03em] text-foreground">
-                {contact.formHeading}
-              </h2>
-
-              {sent ? (
-                <div role="status" className="mt-10">
-                  <span className="grid size-14 place-items-center rounded-full bg-success/10 text-success">
-                    <Check className="size-6" strokeWidth={2} aria-hidden />
-                  </span>
-                  <p className="mt-6 text-xl font-semibold tracking-tight text-foreground">{contact.successTitle}</p>
-                  <p className="mt-3 max-w-[48ch] text-[15px] leading-relaxed text-muted-foreground">
-                    {contact.successText.replace("{email}", STORE_EMAIL)}
-                  </p>
-                  <button type="button" onClick={() => setSent(false)} className={`${ctaSecondary} mt-8`}>
-                    {contact.writeAnotherLabel}
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="mt-10 space-y-6">
-                  <div className="grid gap-6 sm:grid-cols-2">
-                    {[
-                      { name: "name", label: contact.nameLabel, type: "text", autoComplete: "name" },
-                      { name: "email", label: contact.emailLabel, type: "email", autoComplete: "email" },
-                      { name: "phone", label: contact.phoneLabel, type: "tel", autoComplete: "tel" },
-                    ].map((f) => (
-                      <div key={f.name} className={f.name === "name" ? "sm:col-span-2" : undefined}>
-                        <label htmlFor={`contact-${f.name}`} className="text-[13px] font-medium text-foreground">
-                          {f.label}
-                          {f.name === "phone" && <span className="font-normal text-muted-foreground"> {contact.optionalLabel}</span>}
-                        </label>
-                        <input
-                          id={`contact-${f.name}`}
-                          name={f.name}
-                          type={f.type}
-                          autoComplete={f.autoComplete}
-                          required={f.name !== "phone"}
-                          className={inputClass}
-                        />
-                      </div>
-                    ))}
-                  </div>
-                  <div>
-                    <label htmlFor="contact-message" className="text-[13px] font-medium text-foreground">
-                      {contact.messageLabel}
-                    </label>
-                    <textarea id="contact-message" name="message" required rows={5} className={`${inputClass} h-auto py-3.5`} />
-                    <p className="mt-2 text-[13px] text-muted-foreground">{contact.messageHint}</p>
-                  </div>
-                  <button type="submit" className={`${ctaAccent} w-full justify-between sm:w-auto`}>
-                    {contact.submitLabel}
-                    <ArrowChip />
-                  </button>
-                </form>
-              )}
+            <div className="flex h-full flex-col justify-between gap-10 rounded-[calc(2rem-0.375rem)] bg-surface p-8 sm:p-12">
+              <div>
+                <span className="grid size-14 place-items-center rounded-full bg-[#25D366]/15 text-[#128C7E]">
+                  <MessageCircle className="size-6" strokeWidth={1.75} aria-hidden />
+                </span>
+                <h2 id="whatsapp-heading" className="mt-8 text-3xl font-semibold tracking-[-0.03em] text-foreground">
+                  {wa.heading}
+                </h2>
+                <p className="mt-4 max-w-[48ch] text-[15px] leading-relaxed text-muted-foreground">{wa.text}</p>
+              </div>
+              <a
+                href={waHref}
+                target="_blank"
+                rel="noreferrer"
+                className="group inline-flex h-14 w-full items-center justify-between gap-3 rounded-full bg-[#25D366] pl-6 pr-2 text-base font-medium text-[#0b2e13] transition-[transform,background-color] duration-500 ease-[var(--ease-out-expo)] hover:bg-[#20bd5a] active:scale-[0.98] sm:w-auto sm:self-start"
+              >
+                {wa.buttonLabel}
+                <ArrowChip tone="dark" />
+              </a>
             </div>
           </section>
         </div>

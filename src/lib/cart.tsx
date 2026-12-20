@@ -25,7 +25,6 @@ const CartContext = createContext<CartContextValue | null>(null);
 const STORAGE_KEY = "lasertronics-cart-v1";
 
 export const SHIPPING_FLAT = 450;
-export const FREE_SHIPPING_THRESHOLD = 15000;
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const [lines, setLines] = useState<CartLine[]>([]);
@@ -52,7 +51,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       .map((l) => ({ product: getProduct(l.slug) ?? l.product, qty: l.qty }))
       .filter((i): i is { product: Product; qty: number } => Boolean(i.product));
     const subtotal = items.reduce((s, i) => s + i.product.price * i.qty, 0);
-    const shipping = subtotal === 0 || subtotal >= FREE_SHIPPING_THRESHOLD ? 0 : SHIPPING_FLAT;
+    const shipping = subtotal === 0 ? 0 : SHIPPING_FLAT;
 
     return {
       lines,

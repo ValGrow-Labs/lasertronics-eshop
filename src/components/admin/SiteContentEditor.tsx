@@ -596,21 +596,14 @@ export function SiteContentEditor({
               ))}
             </div>
           </Section>
-          <Section title="Message form" hint="Messages open in the visitor's email app, addressed to the email below.">
-            <Text label="Email that receives the messages" value={c.contact.email} onChange={(v) => update((d) => void (d.contact.email = v))} />
-            <Text label="Form heading" value={c.contact.formHeading} onChange={(v) => update((d) => void (d.contact.formHeading = v))} />
+          <Section title="WhatsApp" hint="The button opens a WhatsApp chat with this number.">
+            <Text label="Heading" value={c.contact.whatsapp.heading} onChange={(v) => update((d) => void (d.contact.whatsapp.heading = v))} />
+            <Text label="Text" multiline value={c.contact.whatsapp.text} onChange={(v) => update((d) => void (d.contact.whatsapp.text = v))} />
             <div className="grid gap-3 sm:grid-cols-2">
-              <Text label="Name field label" value={c.contact.nameLabel} onChange={(v) => update((d) => void (d.contact.nameLabel = v))} />
-              <Text label="Email field label" value={c.contact.emailLabel} onChange={(v) => update((d) => void (d.contact.emailLabel = v))} />
-              <Text label="Phone field label" value={c.contact.phoneLabel} onChange={(v) => update((d) => void (d.contact.phoneLabel = v))} />
-              <Text label="'(optional)' text" value={c.contact.optionalLabel} onChange={(v) => update((d) => void (d.contact.optionalLabel = v))} />
-              <Text label="Message field label" value={c.contact.messageLabel} onChange={(v) => update((d) => void (d.contact.messageLabel = v))} />
-              <Text label="Hint under message" value={c.contact.messageHint} onChange={(v) => update((d) => void (d.contact.messageHint = v))} />
-              <Text label="Send button" value={c.contact.submitLabel} onChange={(v) => update((d) => void (d.contact.submitLabel = v))} />
-              <Text label="'Write another' button" value={c.contact.writeAnotherLabel} onChange={(v) => update((d) => void (d.contact.writeAnotherLabel = v))} />
+              <Text label="WhatsApp number (country code, digits only)" value={c.contact.whatsapp.number} placeholder="94777882156" onChange={(v) => update((d) => void (d.contact.whatsapp.number = v))} />
+              <Text label="Button" value={c.contact.whatsapp.buttonLabel} onChange={(v) => update((d) => void (d.contact.whatsapp.buttonLabel = v))} />
             </div>
-            <Text label="After sending: title" value={c.contact.successTitle} onChange={(v) => update((d) => void (d.contact.successTitle = v))} />
-            <Text label="After sending: text ({email} becomes the email address)" multiline value={c.contact.successText} onChange={(v) => update((d) => void (d.contact.successText = v))} />
+            <Text label="Message filled in when the chat opens" value={c.contact.whatsapp.message} onChange={(v) => update((d) => void (d.contact.whatsapp.message = v))} />
           </Section>
         </div>
       )}
@@ -735,7 +728,6 @@ const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] =
       ["cart.each", "Price per item ({price})"],
       ["cart.remove", "Button: Remove"],
       ["cart.summary", "Heading: Summary"],
-      ["cart.addMoreForFree", "Free-delivery nudge ({amount})"],
       ["cart.checkoutButton", "Button: Checkout"],
     ],
   },
@@ -745,7 +737,7 @@ const STORE_SECTIONS: { title: string; hint?: string; fields: StoreField[] }[] =
       ["checkout.seo.title", "Browser tab title"],
       ["checkout.seo.description", "Google description", true],
       ["checkout.heading", "Heading"],
-      ["checkout.intro", "Intro ({threshold} = free-delivery amount)", true],
+      ["checkout.intro", "Intro", true],
       ["checkout.deliveryDetails", "Heading: Delivery details"],
       ["checkout.fields.name.label", "Field: name"],
       ["checkout.fields.name.placeholder", "Field: name example"],
